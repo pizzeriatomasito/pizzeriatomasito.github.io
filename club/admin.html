@@ -198,7 +198,8 @@ onAuthStateChanged(auth, async u => {
   if (!u || !u.providerData.some(p => p.providerId === "google.com")) { if (u) await signOut(auth); $("who").innerHTML = ""; vista("vLogin"); return; }
   vista("vCargando");
   try {
-    const a = await getDoc(doc(db, "admins", u.email.toLowerCase()));
+    let a = await getDoc(doc(db, "admins", u.email.toLowerCase()));
+    if (!a.exists()) { try { await setDoc(doc(db, "admins", u.email.toLowerCase()), { dueno: true, agregado: serverTimestamp() }); a = await getDoc(doc(db, "admins", u.email.toLowerCase())); } catch(e) {} }
     if (!a.exists()) throw new Error("sin acceso");
     ME = { email: u.email.toLowerCase(), nombre: u.displayName || u.email, dueno: !!a.data().dueno };
   } catch(e) { await signOut(auth); vista("vLogin"); $("loginErr").hidden = false; $("loginErr").textContent = u.email + " no tiene acceso al panel. Pedile al dueño que te agregue."; return; }

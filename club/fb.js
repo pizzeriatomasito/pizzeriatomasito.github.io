@@ -5,12 +5,12 @@ import { getFirestore } from "https://www.gstatic.com/firebasejs/10.12.2/firebas
 
 // Configuración web del proyecto de Firebase (no es secreta: la seguridad está en las reglas de Firestore).
 export const FB_CONFIG = {
-  apiKey: "PEGAR_API_KEY",
-  authDomain: "PEGAR.firebaseapp.com",
-  projectId: "PEGAR",
-  storageBucket: "PEGAR.appspot.com",
-  messagingSenderId: "PEGAR",
-  appId: "PEGAR"
+  apiKey: "AIzaSyBY8aOyxN_K-Rk113CMuHrIzsJMfdULNaI",
+  authDomain: "club-tomasito.firebaseapp.com",
+  projectId: "club-tomasito",
+  storageBucket: "club-tomasito.firebasestorage.app",
+  messagingSenderId: "386342305919",
+  appId: "1:386342305919:web:7175511dc735aa92d77f4a"
 };
 
 export const LISTO = !FB_CONFIG.apiKey.startsWith("PEGAR");
