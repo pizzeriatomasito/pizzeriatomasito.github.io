@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Red Tomasito · Validar canjes</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="../logo.png">
+<meta name="theme-color" content="#cf0a2c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+[hidden]{display:none!important}
+:root{--redt:#cf0a2c;--okt:#1f8a3b;--paper:#fff;--soft:#f6f2ec;--ink:#1a1a1a;--red:#cf0a2c;--mut:#666;--line:#e5e5e5;--ok:#1f8a3b}
+@media (prefers-color-scheme:dark){:root{--paper:#141414;--soft:#1f1d1b;--ink:#f3f3f3;--mut:#aaa;--line:#2e2e2e;--redt:#ff5a6e;--okt:#4fd27a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:500 19px/1.35 "Barlow Condensed",system-ui,sans-serif}
+h1,h2,h3{font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase;line-height:1.05;margin:0}
+button,input{font:inherit;color:inherit}
+.w{max-width:520px;margin:0 auto;padding:0 18px}
+header{background:var(--red);color:#fff;padding:14px 0 18px;padding-top:calc(14px + env(safe-area-inset-top,0px))}
+header .w{display:flex;align-items:center;gap:12px}
+header img{width:52px;height:52px;border-radius:50%;background:#fff}
+header h1{font-size:28px}
+header small{display:block;font-size:16px;opacity:.9;font-family:"Barlow Condensed",sans-serif;text-transform:none}
+header .out{margin-left:auto;background:rgba(255,255,255,.15);border:0;color:#fff;border-radius:999px;padding:6px 14px;font-size:16px;cursor:pointer}
+.card{background:var(--soft);border-radius:18px;padding:18px;margin:16px 0}
+.mut{color:var(--mut)}
+label{display:block;font-weight:700;margin:12px 0 4px}
+input{width:100%;padding:14px;border:2px solid var(--line);border-radius:12px;background:var(--paper);font-size:22px}
+input:focus{outline:none;border-color:var(--red)}
+.codein{text-transform:uppercase;letter-spacing:.25em;text-align:center;font:400 34px Anton,sans-serif}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:14px;background:var(--red);color:#fff;font:400 22px Anton,sans-serif;text-transform:uppercase;letter-spacing:.03em;margin-top:14px;cursor:pointer}
+.btn.ok{background:var(--ok)}
+.btn.alt{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btn:disabled{opacity:.5}
+.err{color:var(--redt);font-weight:700;min-height:1.2em;margin:8px 0 0}
+.res{text-align:center}
+.res .em{font-size:64px;line-height:1}
+.res h2{font-size:30px;margin:6px 0}
+.big{font:400 40px Anton,sans-serif;color:var(--okt)}
+ul{list-style:none;padding:0;margin:0}
+li{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.kpi{font:400 48px Anton,sans-serif;line-height:1;color:var(--redt)}
+</style>
+</head>
+<body>
+<header><div class="w"><img src="../logo.png" alt=""><div><h1>Red Tomasito</h1><small id="sub">Validá los canjes de los socios</small></div><button class="out" id="salir" hidden>Salir</button></div></header>
+<main class="w">
+  <p class="mut" id="cargando" style="margin-top:20px">Cargando…</p>
+
+  <section id="vLogin" hidden>
+    <div class="card">
+      <h2 style="font-size:24px">Entrá con tu comercio</h2>
+      <form id="fLogin">
+        <label for="lCod">Código del comercio</label><input id="lCod" autocomplete="username" autocapitalize="none" required>
+        <label for="lPin">PIN</label><input id="lPin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" required>
+        <p class="err" id="lErr"></p>
+        <button class="btn">Entrar</button>
+      </form>
+    </div>
+    <p class="mut">¿Querés sumar tu comercio a la Red Tomasito? Escribinos por <a href="https://wa.me/5492915111243?text=Hola!%20Quiero%20sumar%20mi%20comercio%20a%20la%20Red%20Tomasito">WhatsApp</a>.</p>
+  </section>
+
+  <section id="vApp" hidden>
+    <div class="card">
+      <h2 style="font-size:24px">Código del socio</h2>
+      <p class="mut" style="margin:4px 0 0">El socio te muestra un código de 6 letras en su celular.</p>
+      <form id="fCod"><input id="qCod" class="codein" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="K7P2QX" style="margin-top:10px"><button class="btn">Ver canje</button></form>
+      <p class="err" id="cErr"></p>
+    </div>
+    <div class="card res" id="resCanje" hidden></div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end"><h2 style="font-size:22px">Este mes</h2><span><span class="kpi" id="kMes">0</span> <span class="mut">canjes</span></span></div>
+      <ul id="ultimos" style="margin-top:8px"></ul>
+      <p class="mut" id="sinUlt" style="margin:8px 0 0">Todavía no entregaste canjes.</p>
+    </div>
+  </section>
+</main>
+
+<script type="module">
+import { auth, db, partnerMail, partnerPass, slug, esc, pts, fechaCorta } from "./fb.js";
+import { signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { doc, getDoc, getDocs, collection, query, where, writeBatch, increment, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const $ = id => document.getElementById(id);
+const vista = v => { $("cargando").hidden = true; ["vLogin", "vApp"].forEach(x => $(x).hidden = x !== v); $("salir").hidden = v !== "vApp"; };
+let PID = "", P = null;
+try { $("lCod").value = localStorage.getItem("redCod") || ""; } catch(e) {}
+
+$("fLogin").onsubmit = async e => {
+  e.preventDefault(); $("lErr").textContent = "";
+  const pid = slug($("lCod").value), pin = $("lPin").value.trim();
+  try {
+    const p = await getDoc(doc(db, "partners", pid));
+    if (!p.exists() || !p.data().uid) throw new Error("x");
+    await signInWithEmailAndPassword(auth, partnerMail(pid, p.data().ver), partnerPass(pin));
+    try { localStorage.setItem("redCod", pid); } catch(e) {}
+  } catch(err) { $("lErr").textContent = "Código o PIN incorrectos."; }
+};
+$("salir").onclick = () => signOut(auth);
+
+onAuthStateChanged(auth, async u => {
+  if (!u) { vista("vLogin"); return; }
+  PID = (u.email || "").split(".")[0];
+  const p = await getDoc(doc(db, "partners", PID)).catch(() => null);
+  if (!p || !p.exists() || p.data().uid !== u.uid) { await signOut(auth); $("lErr").textContent = "Ese PIN ya no está vigente. Pedile uno nuevo a Tomasito."; return; }
+  P = p.data(); $("sub").textContent = (P.emoji || "🤝") + " " + P.nombre;
+  vista("vApp"); cargarMes();
+});
+
+$("fCod").onsubmit = async e => {
+  e.preventDefault(); $("cErr").textContent = ""; $("resCanje").hidden = true;
+  const code = $("qCod").value.trim().toUpperCase().replace(/[^A-Z0-9]/g, ""); if (!code) return;
+  let c = null;
+  try { c = await getDoc(doc(db, "canjes", code)); } catch(err) { c = null; }
+  if (!c || !c.exists() || c.data().partner !== PID) { $("cErr").textContent = "No encontramos ese código entre los canjes de tu comercio. Revisá que esté bien escrito."; return; }
+  mostrar(code, c.data());
+};
+
+function mostrar(code, d){
+  const venc = d.vence && d.vence.toMillis() < Date.now(), nom = (d.nombre || "").split(" ")[0] || "Socio";
+  const est = d.estado === "entregado" ? "Ya entregado el " + fechaCorta(d.entregado) : d.estado === "cancelado" ? "Cancelado" : venc ? "Vencido el " + fechaCorta(d.vence) : "Para entregar · vence el " + fechaCorta(d.vence);
+  const ok = d.estado === "pendiente" && !venc;
+  $("resCanje").hidden = false;
+  $("resCanje").innerHTML = `<div class="em">${ok ? "🎁" : d.estado === "entregado" ? "✅" : "⛔"}</div><h2>${esc(d.premioNombre)}</h2><p style="margin:0">Para <b>${esc(nom)}</b> · código <b>${esc(code)}</b></p><p class="mut" style="margin:6px 0 0">${esc(est)}</p>${ok ? `<p class="err" id="eErr"></p><button class="btn ok" id="eOk">Entregar premio</button><button class="btn alt" id="eNo">Volver</button>` : `<button class="btn alt" id="eNo">Listo</button>`}`;
+  $("eNo").onclick = () => { $("resCanje").hidden = true; $("qCod").value = ""; $("qCod").focus(); };
+  if (ok) $("eOk").onclick = () => entregar(code, d);
+}
+
+async function entregar(code, d){
+  $("eOk").disabled = true; $("eErr").textContent = "";
+  try {
+    const b = writeBatch(db);
+    b.update(doc(db, "saldos", d.tel), { puntos: increment(-d.puntos), ultimoCanje: code, actualizado: serverTimestamp() });
+    b.set(doc(db, "saldos", d.tel, "movs", "canje-" + code), { tipo: "canje", puntos: -d.puntos, fecha: serverTimestamp(), detalle: (d.premioNombre + " · en " + P.nombre).slice(0, 120), por: "red:" + PID });
+    b.update(doc(db, "canjes", code), { estado: "entregado", entregado: serverTimestamp(), por: "red:" + PID });
+    await b.commit();
+    $("resCanje").innerHTML = `<div class="em">✅</div><h2>¡Entregado!</h2><p style="margin:0">Dale a <b>${esc((d.nombre || "").split(" ")[0] || "el socio")}</b> su <b>${esc(d.premioNombre)}</b>.</p><p class="mut">Ya se descontaron los puntos de su cuenta.</p><button class="btn alt" id="eNo">Siguiente canje</button>`;
+    $("eNo").onclick = () => { $("resCanje").hidden = true; $("qCod").value = ""; $("qCod").focus(); };
+    cargarMes();
+  } catch(err) {
+    console.error(err);
+    const c = await getDoc(doc(db, "canjes", code)).catch(() => null);
+    if (c && c.exists() && c.data().estado !== "pendiente") return mostrar(code, c.data());
+    $("eErr").textContent = "No se pudo entregar. Puede que al socio ya no le alcancen los puntos. Si sigue fallando, escribile a Tomasito.";
+    $("eOk").disabled = false;
+  }
+}
+
+async function cargarMes(){
+  try {
+    const s = await getDocs(query(collection(db, "canjes"), where("partner", "==", PID)));
+    const ini = new Date(); ini.setDate(1); ini.setHours(0, 0, 0, 0);
+    const l = s.docs.map(x => ({ id: x.id, ...x.data() })).filter(c => c.estado === "entregado" && c.entregado).sort((a, b) => b.entregado.seconds - a.entregado.seconds);
+    $("kMes").textContent = l.filter(c => c.entregado.toDate() >= ini).length;
+    $("sinUlt").hidden = !!l.length;
+    $("ultimos").innerHTML = l.slice(0, 15).map(c => `<li><span>${esc(c.premioNombre)}<br><span class="mut" style="font-size:16px">${esc((c.nombre || "").split(" ")[0])} · ${esc(c.id)}</span></span><span class="mut">${fechaCorta(c.entregado)}</span></li>`).join("");
+  } catch(err) { console.warn(err); }
+}
+</script>
+</body>
+</html>

@@ -15,13 +15,25 @@ service cloud.firestore {
       let p = get(/databases/$(database)/documents/premios/$(d.premioId)).data;
       return p.activo == true
         && (p.get('nivelMin', '') != 'plus' || esPlus(d.tel))
+        && d.get('partner', '') == p.get('partner', '')
         && ((d.puntos == p.puntos && d.get('pagar', 0) == 0 && (p.get('tipo', 'puntos') != 'mixto' || esPlus(d.tel)))
           || (p.get('tipo', 'puntos') == 'mixto' && d.puntos == p.mitad && d.pagar == p.puntos - p.mitad));
+    }
+    // Comercio de la Red Tomasito: su cuenta es la que figura en partners/{pid}.uid.
+    function isPartner(pid) { return signed() && pid is string && pid != '' && get(/databases/$(database)/documents/partners/$(pid)).data.get('uid', '') == request.auth.uid; }
+    function canje(code) { return get(/databases/$(database)/documents/canjes/$(code)).data; }
+    function canjeDespues(code) { return getAfter(/databases/$(database)/documents/canjes/$(code)).data; }
+    // El comercio entrega un canje suyo: pasa de pendiente a entregado en la misma operación.
+    function partnerEntrega(code, tel) {
+      let a = canje(code);
+      return a.tel == tel && a.estado == 'pendiente' && canjeDespues(code).estado == 'entregado' && isPartner(a.get('partner', ''));
     }
     function socioMail(tel, ver) { return tel + '.' + string(ver) + '@socios.tomasito.app'; }
 
     match /config/{d} { allow read: if true; allow write: if isAdmin(); }
     match /premios/{d} { allow read: if true; allow write: if isAdmin(); }
+    // Red Tomasito: los datos del comercio son públicos (se muestran en la tienda).
+    match /partners/{pid} { allow read: if true; allow write: if isAdmin(); }
     match /admins/{e} {
       allow read: if isAdmin() || (google() && e == email());
       allow write: if isOwner();
@@ -67,10 +79,20 @@ service cloud.firestore {
       allow read: if isAdmin() || ownsTel(tel)
         || (resource != null && resource.data.get('pendDni', false) == true
             && ownsTel(get(/databases/$(database)/documents/dni/$(resource.data.dni)).data.tel));
-      allow write: if isAdmin();
+      allow create, delete: if isAdmin();
+      // El admin, o un comercio de la Red al entregar un canje: descuenta exactamente los puntos del canje.
+      allow update: if isAdmin() || (
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['puntos', 'ultimoCanje', 'actualizado'])
+        && partnerEntrega(request.resource.data.ultimoCanje, tel)
+        && request.resource.data.puntos == resource.data.puntos - canje(request.resource.data.ultimoCanje).puntos
+        && request.resource.data.puntos >= 0);
       match /movs/{m} {
         allow read: if isAdmin() || ownsTel(tel);
         allow write: if isAdmin();
+        allow create: if m.matches('canje-[A-Z0-9]{4,8}') && partnerEntrega(m.split('-')[1], tel)
+          && request.resource.data.keys().hasOnly(['tipo', 'puntos', 'fecha', 'detalle', 'por'])
+          && request.resource.data.tipo == 'canje' && request.resource.data.puntos == -canje(m.split('-')[1]).puntos
+          && request.resource.data.fecha == request.time && request.resource.data.detalle is string && request.resource.data.detalle.size() <= 120;
       }
     }
     match /ventas/{v} { allow read, write: if isAdmin(); }
@@ -78,14 +100,21 @@ service cloud.firestore {
 
     // Canjes: el socio los pide (si le alcanzan los puntos); el admin los entrega y descuenta.
     match /canjes/{c} {
-      allow read: if isAdmin() || (resource != null && ownsTel(resource.data.tel));
+      allow read: if isAdmin() || (resource != null && (ownsTel(resource.data.tel) || isPartner(resource.data.get('partner', ''))));
       allow create: if signed() && ownsTel(request.resource.data.tel)
-        && request.resource.data.keys().hasOnly(['tel', 'nombre', 'premioId', 'premioNombre', 'puntos', 'pagar', 'estado', 'creado', 'vence'])
+        && request.resource.data.keys().hasOnly(['tel', 'nombre', 'premioId', 'premioNombre', 'puntos', 'pagar', 'estado', 'creado', 'vence', 'partner'])
         && request.resource.data.estado == 'pendiente'
         && costoOk(request.resource.data)
         && request.resource.data.puntos <= get(/databases/$(database)/documents/saldos/$(request.resource.data.tel)).data.puntos
         && request.resource.data.vence < request.time + duration.value(15, 'd');
-      allow update, delete: if isAdmin();
+      allow update: if isAdmin() || (
+        isPartner(resource.data.get('partner', '')) && resource.data.estado == 'pendiente' && resource.data.vence > request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'entregado', 'por'])
+        && request.resource.data.estado == 'entregado' && request.resource.data.entregado == request.time
+        && request.resource.data.por == 'red:' + resource.data.partner
+        && getAfter(/databases/$(database)/documents/saldos/$(resource.data.tel)).data.ultimoCanje == c
+        && getAfter(/databases/$(database)/documents/saldos/$(resource.data.tel)).data.puntos == get(/databases/$(database)/documents/saldos/$(resource.data.tel)).data.puntos - resource.data.puntos);
+      allow delete: if isAdmin();
     }
   }
 }

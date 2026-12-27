@@ -15,7 +15,7 @@ export const FB_CONFIG = {
 
 export const LISTO = !FB_CONFIG.apiKey.startsWith("PEGAR");
 // El panel admin y la página de socios usan sesiones separadas, así una no cierra la otra en la misma compu.
-export const app = initializeApp(FB_CONFIG, location.pathname.includes("admin") ? "[DEFAULT]" : "socios");
+export const app = initializeApp(FB_CONFIG, location.pathname.includes("admin") ? "[DEFAULT]" : location.pathname.includes("/red") ? "red" : "socios");
 export const auth = getAuth(app);
 export const db = getFirestore(app);
 
@@ -23,6 +23,10 @@ export const db = getFirestore(app);
 export const MAIL_DOM = "socios.tomasito.app";
 export const socioMail = (tel, ver) => tel + "." + (ver || 1) + "@" + MAIL_DOM;
 export const socioPass = pin => "tmst-" + pin + "-club";
+// Comercios de la Red Tomasito: entran con su código + PIN a club/red.html.
+export const partnerMail = (pid, ver) => pid + "." + (ver || 1) + "@red.tomasito.app";
+export const partnerPass = pin => "tmst-" + pin + "-red";
+export const slug = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "").slice(0, 16);
 
 // Niveles por defecto (el admin los puede cambiar en config/club).
 export const CONFIG_DEF = {
