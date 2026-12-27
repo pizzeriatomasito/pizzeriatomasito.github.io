@@ -1,0 +1,70 @@
+rules_version = '2';
+// Reglas de seguridad del Club Tomasito (copia de lo publicado en Firebase → Firestore → Reglas).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signed() { return request.auth != null; }
+    function email() { return signed() && request.auth.token.email != null ? request.auth.token.email.lower() : ''; }
+    function google() { return signed() && request.auth.token.firebase.sign_in_provider == 'google.com' && request.auth.token.email_verified == true; }
+    function isOwner() { return google() && email() == 'OWNER_EMAIL'; }
+    function isAdmin() { return isOwner() || (google() && exists(/databases/$(database)/documents/admins/$(email()))); }
+    function ownsTel(tel) { return signed() && get(/databases/$(database)/documents/telUid/$(tel)).data.uid == request.auth.uid; }
+    function socioMail(tel, ver) { return tel + '.' + string(ver) + '@socios.tomasito.app'; }
+
+    match /config/{d} { allow read: if true; allow write: if isAdmin(); }
+    match /premios/{d} { allow read: if true; allow write: if isAdmin(); }
+    match /admins/{e} {
+      allow read: if isAdmin() || (google() && e == email());
+      allow write: if isOwner();
+    }
+
+    // Teléfono → cuenta del socio. Público: solo dice si un teléfono ya está registrado.
+    match /telUid/{tel} {
+      allow read: if true;
+      allow create: if signed() && tel.matches('[0-9]{10}')
+        && request.resource.data.keys().hasOnly(['uid', 'ver', 'creado'])
+        && request.resource.data.uid == request.auth.uid && request.resource.data.ver == 1
+        && request.auth.token.email == socioMail(tel, 1);
+      allow update: if isAdmin() || (signed() && resource.data.get('reset', false) == true
+        && request.resource.data.keys().hasOnly(['uid', 'ver', 'creado'])
+        && request.resource.data.uid == request.auth.uid && request.resource.data.ver == resource.data.ver
+        && request.auth.token.email == socioMail(tel, resource.data.ver));
+      allow delete: if isAdmin();
+    }
+
+    match /socios/{tel} {
+      allow read: if isAdmin() || ownsTel(tel);
+      allow create, update: if signed()
+        && request.resource.data.keys().hasOnly(['nombre', 'cumple', 'uid', 'creado'])
+        && request.resource.data.uid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/telUid/$(tel)).data.uid == request.auth.uid
+        && request.resource.data.nombre is string && request.resource.data.nombre.size() <= 60
+        && request.resource.data.cumple is string && request.resource.data.cumple.size() <= 10;
+      allow delete: if isAdmin();
+    }
+
+    // Puntos: solo los escribe el admin. El socio ve los suyos.
+    match /saldos/{tel} {
+      allow read: if isAdmin() || ownsTel(tel);
+      allow write: if isAdmin();
+      match /movs/{m} {
+        allow read: if isAdmin() || ownsTel(tel);
+        allow write: if isAdmin();
+      }
+    }
+    match /ventas/{v} { allow read, write: if isAdmin(); }
+    match /alias/{a} { allow read, write: if isAdmin(); }
+
+    // Canjes: el socio los pide (si le alcanzan los puntos); el admin los entrega y descuenta.
+    match /canjes/{c} {
+      allow read: if isAdmin() || (resource != null && ownsTel(resource.data.tel));
+      allow create: if signed() && ownsTel(request.resource.data.tel)
+        && request.resource.data.keys().hasOnly(['tel', 'nombre', 'premioId', 'premioNombre', 'puntos', 'estado', 'creado', 'vence'])
+        && request.resource.data.estado == 'pendiente'
+        && get(/databases/$(database)/documents/premios/$(request.resource.data.premioId)).data.activo == true
+        && request.resource.data.puntos == get(/databases/$(database)/documents/premios/$(request.resource.data.premioId)).data.puntos
+        && request.resource.data.puntos <= get(/databases/$(database)/documents/saldos/$(request.resource.data.tel)).data.puntos
+        && request.resource.data.vence < request.time + duration.value(15, 'd');
+      allow update, delete: if isAdmin();
+    }
+  }
+}

@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Admin · Club Tomasito</title>
+<link rel="icon" href="../logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+[hidden]{display:none!important}
+:root{--paper:#fff;--soft:#f5f3ef;--ink:#1a1a1a;--red:#cf0a2c;--mut:#666;--line:#e3e0da;--ok:#1f8a3b}
+@media (prefers-color-scheme:dark){:root{--paper:#141414;--soft:#1f1d1b;--ink:#f3f3f3;--mut:#aaa;--line:#2e2e2e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:500 18px/1.35 "Barlow Condensed",system-ui,sans-serif}
+h1,h2,h3{font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+header{background:#1a1a1a;color:#fff;padding:12px 16px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:20}
+header img{width:40px;height:40px;border-radius:50%;background:#fff}
+header h1{font-size:24px}
+header .who{margin-left:auto;font-size:15px;opacity:.85;text-align:right}
+header .who button{background:none;border:1px solid #fff6;color:#fff;border-radius:999px;padding:2px 10px;margin-left:6px;cursor:pointer}
+nav.tabs{display:flex;gap:4px;overflow-x:auto;padding:8px 12px;background:var(--soft);border-bottom:1px solid var(--line);position:sticky;top:64px;z-index:19}
+nav.tabs button{border:0;background:none;padding:8px 14px;border-radius:999px;font-weight:700;white-space:nowrap;cursor:pointer}
+nav.tabs button[aria-current=page]{background:var(--red);color:#fff}
+main{max-width:980px;margin:0 auto;padding:16px}
+.card{background:var(--soft);border-radius:16px;padding:16px;margin:0 0 16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:760px){.grid2{grid-template-columns:1fr}}
+label{display:block;font-weight:600;margin:10px 0 4px}
+input,select,textarea{width:100%;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:var(--paper)}
+input:focus,select:focus{outline:none;border-color:var(--red)}
+.btn{border:0;border-radius:12px;padding:10px 16px;background:var(--red);color:#fff;font-weight:700;cursor:pointer;font-size:18px}
+.btn.sec{background:var(--paper);color:var(--ink);border:2px solid var(--line)}
+.btn.ok{background:var(--ok)}
+.btn:disabled{opacity:.5}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row>*{flex:1}
+.mut{color:var(--mut)}
+.big{font:400 40px/1 Anton,sans-serif}
+table{width:100%;border-collapse:collapse;font-size:17px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:15px;color:var(--mut);font-weight:700}
+td.n,th.n{text-align:right}
+.pill{display:inline-block;border-radius:999px;padding:1px 10px;color:#fff;font-weight:700;font-size:15px}
+.msg{padding:10px 14px;border-radius:10px;margin:10px 0;font-weight:600}
+.msg.ok{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
+.msg.bad{background:color-mix(in srgb,var(--red) 12%,transparent);color:var(--red)}
+.progress{height:10px;border-radius:999px;background:var(--line);overflow:hidden}
+.progress i{display:block;height:100%;background:var(--ok);width:0}
+.center{text-align:center;padding:60px 16px}
+.code{font:400 30px Anton,sans-serif;letter-spacing:.1em}
+.small{font-size:15px}
+.scroll{max-height:420px;overflow:auto}
+</style>
+</head>
+<body>
+<header><img src="../logo.png" alt=""><h1>Club Tomasito · Admin</h1><div class="who" id="who"></div></header>
+
+<div class="center" id="vLogin" hidden>
+  <h2 style="font-size:32px">Panel del Club</h2>
+  <p class="mut">Entrá con la cuenta de Google autorizada.</p>
+  <button class="btn" id="gLogin">Entrar con Google</button>
+  <p class="msg bad" id="loginErr" hidden></p>
+</div>
+<div class="center" id="vCargando"><p class="mut">Cargando…</p></div>
+
+<div id="vApp" hidden>
+<nav class="tabs">
+  <button data-t="tCaja" aria-current="page">Caja</button>
+  <button data-t="tCanjes">Canjes <span id="nPend"></span></button>
+  <button data-t="tVentas">Cargar ventas</button>
+  <button data-t="tPremios">Premios</button>
+  <button data-t="tSocios">Socios</button>
+  <button data-t="tAjustes">Ajustes</button>
+</nav>
+<main>
+
+<!-- CAJA -->
+<section id="tCaja">
+  <div class="grid2">
+    <div class="card">
+      <h3>Buscar socio</h3>
+      <form id="fBuscar" class="row" style="margin-top:8px"><input id="qTel" placeholder="Teléfono o nombre" autocomplete="off"><button class="btn" style="flex:0">Buscar</button></form>
+      <div id="resBuscar" class="small" style="margin-top:8px"></div>
+    </div>
+    <div class="card">
+      <h3>Código de canje</h3>
+      <form id="fCodigo" class="row" style="margin-top:8px"><input id="qCod" placeholder="Ej. K7P2QX" maxlength="8" style="text-transform:uppercase;letter-spacing:.1em" autocomplete="off"><button class="btn" style="flex:0">Ver</button></form>
+      <div id="resCodigo" style="margin-top:8px"></div>
+    </div>
+  </div>
+  <div id="ficha"></div>
+</section>
+
+<!-- CANJES -->
+<section id="tCanjes" hidden>
+  <div class="card"><h3>Canjes para entregar</h3><div id="pendTabla" style="margin-top:8px"></div></div>
+  <div class="card"><h3>Últimos entregados</h3><div id="entTabla" style="margin-top:8px"></div></div>
+</section>
+
+<!-- CARGAR VENTAS -->
+<section id="tVentas" hidden>
+  <div class="card">
+    <h3>Cargar ventas de Fudo</h3>
+    <p class="mut small" style="margin:6px 0">Exportá las ventas en Fudo (Ventas → Exportar) y subí el archivo (.xlsx o el .zip). Suman solo las ventas con teléfono, que no sean de PedidosYa ni Rappi y que no estén canceladas. Las ventas ya cargadas no se repiten.</p>
+    <div class="row">
+      <div><label for="vLocal">Local</label><select id="vLocal"><option value="W">Washington</option><option value="J">14 de Julio</option></select></div>
+      <div><label for="vFile">Archivo</label><input type="file" id="vFile" accept=".xlsx,.xls,.zip,.csv"></div>
+    </div>
+    <div id="vPrev" style="margin-top:12px"></div>
+  </div>
+  <div class="card">
+    <h3>Sumar una compra a mano</h3>
+    <form id="fManual" class="row" style="margin-top:8px;align-items:flex-end">
+      <div><label for="mTel">Teléfono</label><input id="mTel" inputmode="tel" required></div>
+      <div><label for="mMonto">Monto $</label><input id="mMonto" inputmode="numeric" required></div>
+      <div><label for="mLocal">Local</label><select id="mLocal"><option>Washington</option><option>14 de Julio</option></select></div>
+      <button class="btn" style="flex:0">Sumar</button>
+    </form>
+    <div id="mRes"></div>
+  </div>
+</section>
+
+<!-- PREMIOS -->
+<section id="tPremios" hidden>
+  <div class="card">
+    <div class="row"><h3 style="flex:2">Premios de la tienda</h3><button class="btn sec" id="pPrecios" style="flex:0;white-space:nowrap">Actualizar con precios de la carta</button><button class="btn" id="pNuevo" style="flex:0;white-space:nowrap">+ Nuevo</button></div>
+    <p class="mut small" style="margin:6px 0">1 punto = $1. Si un premio está vinculado a un producto de la carta, el botón de arriba copia su precio actual como puntos.</p>
+    <div id="pTabla"></div>
+    <p id="pVacio" hidden><button class="btn" id="pSugeridos">Cargar premios sugeridos</button></p>
+  </div>
+  <div class="card" id="pForm" hidden>
+    <h3 id="pfTit">Nuevo premio</h3>
+    <div class="row"><div style="flex:0 0 90px"><label for="pfEmoji">Ícono</label><input id="pfEmoji" maxlength="4" value="🍕"></div><div style="flex:3"><label for="pfNom">Nombre</label><input id="pfNom"></div></div>
+    <label for="pfDesc">Descripción corta (opcional)</label><input id="pfDesc" maxlength="60">
+    <label for="pfProd">Producto de la carta (opcional)</label><input id="pfProd" list="prodList" placeholder="Escribí para buscar"><datalist id="prodList"></datalist>
+    <div class="row"><div><label for="pfPts">Puntos</label><input id="pfPts" inputmode="numeric"></div><div><label for="pfNivel">Nivel mínimo</label><select id="pfNivel"></select></div><div><label for="pfAct">Estado</label><select id="pfAct"><option value="1">Visible</option><option value="0">Oculto</option></select></div></div>
+    <div class="row" style="margin-top:14px"><button class="btn" id="pfGuardar">Guardar</button><button class="btn sec" id="pfCancelar">Cancelar</button><button class="btn sec" id="pfBorrar" style="color:var(--red)">Borrar</button></div>
+  </div>
+</section>
+
+<!-- SOCIOS -->
+<section id="tSocios" hidden>
+  <div class="row" style="margin-bottom:16px">
+    <div class="card" style="margin:0"><div class="mut small">Socios registrados</div><div class="big" id="kSocios">–</div></div>
+    <div class="card" style="margin:0"><div class="mut small">Clientes con puntos</div><div class="big" id="kSaldos">–</div></div>
+    <div class="card" style="margin:0"><div class="mut small">Puntos sin canjear</div><div class="big" id="kPts">–</div></div>
+  </div>
+  <div class="card"><h3>Cumpleaños este mes</h3><div id="cumples" style="margin-top:8px"></div></div>
+  <div class="card"><div class="row"><h3 style="flex:2">Clientes</h3><input id="sFiltro" placeholder="Filtrar"></div><div class="scroll" id="sTabla" style="margin-top:8px"></div></div>
+</section>
+
+<!-- AJUSTES -->
+<section id="tAjustes" hidden>
+  <div class="card">
+    <h3>Niveles</h3>
+    <p class="mut small" style="margin:6px 0">El nivel sale de lo comprado en los últimos 12 meses. El % es lo que vuelve en puntos.</p>
+    <div id="aNiveles"></div>
+    <div class="row"><div><label for="aVenc">Los puntos vencen tras (meses sin compras)</label><input id="aVenc" inputmode="numeric"></div><div><label for="aDias">Días de validez de un canje</label><input id="aDias" inputmode="numeric"></div><div><label for="aWa">WhatsApp del local</label><input id="aWa" inputmode="tel"></div></div>
+    <button class="btn" id="aGuardar" style="margin-top:14px">Guardar ajustes</button><span id="aMsg" class="small" style="margin-left:10px"></span>
+  </div>
+  <div class="card" id="aAdmins">
+    <h3>Personas con acceso al panel</h3>
+    <p class="mut small" style="margin:6px 0">Agregá el mail de Google de un encargado para que pueda usar la caja.</p>
+    <div id="admList"></div>
+    <form id="fAdm" class="row" style="margin-top:8px"><input id="admMail" type="email" placeholder="mail@gmail.com" required><button class="btn" style="flex:0">Agregar</button></form>
+  </div>
+</section>
+
+</main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script type="module">
+import { LISTO, auth, db, CONFIG_DEF, normTel, telEnTexto, mesKey, gasto12, nivelDe, pesos, pts, fechaCorta, esc } from "./fb.js";
+import { GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, addDoc, collection, query, where, orderBy, limit, onSnapshot, runTransaction, serverTimestamp, Timestamp, writeBatch, increment } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const $ = id => document.getElementById(id);
+const LOCALES = { W: "Washington", J: "14 de Julio" };
+let CFG = CONFIG_DEF, ME = null, PREMIOS = [], PROD = {}, unsub = [];
+const vista = v => ["vLogin","vCargando","vApp"].forEach(x => $(x).hidden = x !== v);
+const msg = (el, ok, t) => { el.innerHTML = `<div class="msg ${ok ? "ok" : "bad"}">${esc(t)}</div>`; };
+const fmtTel = t => String(t).replace(/(\d{3})(\d{3})(\d{4})/, "$1 $2-$3");
+
+if (!LISTO) document.body.insertAdjacentHTML("afterbegin", "<p class=\"msg bad\">Falta conectar Firebase (club/fb.js).</p>");
+// ---------- acceso ----------
+$("gLogin").onclick = async () => { $("loginErr").hidden = true; try { await signInWithPopup(auth, new GoogleAuthProvider()); } catch(e) { $("loginErr").hidden = false; $("loginErr").textContent = "No se pudo entrar: " + (e.code || e.message); } };
+onAuthStateChanged(auth, async u => {
+  unsub.forEach(f => f()); unsub = [];
+  if (!u || !u.providerData.some(p => p.providerId === "google.com")) { if (u) await signOut(auth); $("who").innerHTML = ""; vista("vLogin"); return; }
+  vista("vCargando");
+  try {
+    const a = await getDoc(doc(db, "admins", u.email.toLowerCase()));
+    if (!a.exists()) throw new Error("sin acceso");
+    ME = { email: u.email.toLowerCase(), nombre: u.displayName || u.email, dueno: !!a.data().dueno };
+  } catch(e) { await signOut(auth); vista("vLogin"); $("loginErr").hidden = false; $("loginErr").textContent = u.email + " no tiene acceso al panel. Pedile al dueño que te agregue."; return; }
+  $("who").innerHTML = esc(ME.nombre) + '<button id="salir">Salir</button>'; $("salir").onclick = () => signOut(auth);
+  $("aAdmins").hidden = !ME.dueno;
+  await cargarConfig(); vista("vApp"); iniciar();
+});
+
+async function cargarConfig(){ const s = await getDoc(doc(db, "config", "club")); CFG = s.exists() ? { ...CONFIG_DEF, ...s.data() } : CONFIG_DEF; }
+
+function iniciar(){
+  unsub.push(onSnapshot(collection(db, "premios"), s => { PREMIOS = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => a.puntos - b.puntos); pintarPremios(); }));
+  unsub.push(onSnapshot(query(collection(db, "canjes"), where("estado", "==", "pendiente")), s => pintarPendientes(s.docs.map(d => ({ id: d.id, ...d.data() })))));
+  fetch("../precios.json", { cache: "no-store" }).then(r => r.json()).then(j => { PROD = j; $("prodList").innerHTML = Object.entries(j).filter(([,v]) => v.activo && v.precio > 0).map(([k,v]) => `<option value="${esc(k + " · " + v.nombre + " · " + pesos(v.precio))}">`).join(""); }).catch(() => {});
+  pintarAjustes();
+}
+
+document.querySelectorAll("nav.tabs button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav.tabs button").forEach(x => x.setAttribute("aria-current", x === b ? "page" : "false"));
+  ["tCaja","tCanjes","tVentas","tPremios","tSocios","tAjustes"].forEach(t => $(t).hidden = t !== b.dataset.t);
+  if (b.dataset.t === "tSocios") pintarSocios();
+  if (b.dataset.t === "tCanjes") pintarEntregados();
+});
+
+// ---------- puntos: lógica central ----------
+function aplicarVencimiento(saldo, fecha, movs){
+  if (!saldo.ultimaCompra || !(saldo.puntos > 0)) return;
+  const lim = saldo.ultimaCompra.toDate(); lim.setMonth(lim.getMonth() + (CFG.vencMeses || 12));
+  if (fecha > lim) { movs.push({ tipo: "vencimiento", puntos: -saldo.puntos, fecha: Timestamp.fromDate(lim), detalle: "Pasaron " + CFG.vencMeses + " meses sin compras" }); saldo.puntos = 0; }
+}
+// Suma una compra. Devuelve {ok, puntos, nivel} o {repetida:true}.
+async function sumarCompra({ tel, monto, fecha, local, ventaId, nombre }){
+  fecha = fecha || new Date();
+  return runTransaction(db, async tx => {
+    const sRef = doc(db, "saldos", tel), vRef = ventaId ? doc(db, "ventas", ventaId) : null;
+    const [s, v] = await Promise.all([tx.get(sRef), vRef ? tx.get(vRef) : Promise.resolve(null)]);
+    if (v && v.exists()) return { repetida: true };
+    const saldo = s.exists() ? { ...s.data(), gastoMes: { ...(s.data().gastoMes || {}) } } : { puntos: 0, gastoMes: {} };
+    const movs = []; aplicarVencimiento(saldo, fecha, movs);
+    const { nivel } = nivelDe(CFG, gasto12(saldo.gastoMes, fecha));
+    const p = Math.round(monto * nivel.pct / 100);
+    const mk = mesKey(fecha); saldo.gastoMes[mk] = Math.round((saldo.gastoMes[mk] || 0) + monto);
+    const ult = saldo.ultimaCompra && saldo.ultimaCompra.toDate() > fecha ? saldo.ultimaCompra : Timestamp.fromDate(fecha);
+    tx.set(sRef, { tel, nombre: saldo.nombre || nombre || "", puntos: Math.round((saldo.puntos || 0) + p), gastoMes: saldo.gastoMes, ultimaCompra: ult, actualizado: serverTimestamp() }, { merge: true });
+    movs.push({ tipo: "compra", puntos: p, monto: Math.round(monto), fecha: Timestamp.fromDate(fecha), local, detalle: nivel.nombre + " " + nivel.pct + "%", ventaId: ventaId || "" });
+    movs.forEach((m, i) => tx.set(i === movs.length - 1 && ventaId ? doc(db, "saldos", tel, "movs", ventaId) : doc(collection(db, "saldos", tel, "movs")), { ...m, por: ME.email }));
+    if (vRef) tx.set(vRef, { tel, monto: Math.round(monto), fecha: Timestamp.fromDate(fecha), cargado: serverTimestamp() });
+    return { ok: true, puntos: p, nivel: nivel.nombre };
+  });
+}
+async function ajustar(tel, puntos, detalle, tipo){
+  return runTransaction(db, async tx => {
+    const r = doc(db, "saldos", tel), s = await tx.get(r), cur = s.exists() ? s.data().puntos || 0 : 0;
+    if (cur + puntos < 0) throw new Error("El cliente no tiene puntos suficientes (" + pts(cur) + ").");
+    tx.set(r, { tel, puntos: cur + puntos, actualizado: serverTimestamp() }, { merge: true });
+    tx.set(doc(collection(db, "saldos", tel, "movs")), { tipo: tipo || "ajuste", puntos, fecha: serverTimestamp(), detalle, por: ME.email });
+  });
+}
+async function entregarCanje(code){
+  return runTransaction(db, async tx => {
+    const cRef = doc(db, "canjes", code), c = await tx.get(cRef);
+    if (!c.exists()) throw new Error("No existe ese código.");
+    const d = c.data(); if (d.estado !== "pendiente") throw new Error("Ese canje ya está " + d.estado + ".");
+    if (d.vence && d.vence.toMillis() < Date.now()) throw new Error("Ese canje está vencido. El cliente puede pedir uno nuevo.");
+    const sRef = doc(db, "saldos", d.tel), s = await tx.get(sRef), cur = s.exists() ? s.data().puntos || 0 : 0;
+    if (cur < d.puntos) throw new Error("No le alcanzan los puntos: tiene " + pts(cur) + " y el premio cuesta " + pts(d.puntos) + ".");
+    tx.set(sRef, { tel: d.tel, puntos: cur - d.puntos, actualizado: serverTimestamp() }, { merge: true });
+    tx.set(doc(db, "saldos", d.tel, "movs", "canje-" + code), { tipo: "canje", puntos: -d.puntos, fecha: serverTimestamp(), detalle: d.premioNombre + " · código " + code, por: ME.email });
+    tx.update(cRef, { estado: "entregado", entregado: serverTimestamp(), por: ME.email });
+    return d;
+  });
+}
+const cancelarCanje = code => updateDoc(doc(db, "canjes", code), { estado: "cancelado", cancelado: serverTimestamp(), por: ME.email });
+
+// ---------- caja ----------
+$("fBuscar").onsubmit = async e => {
+  e.preventDefault(); const q = $("qTel").value.trim(); $("resBuscar").innerHTML = "";
+  const t = normTel(q.replace(/^TOMASITO:/i, ""));
+  if (t) return abrirFicha(t);
+  if (q.length < 2) return;
+  const key = q.toLowerCase();
+  const [so, sa] = await Promise.all([getDocs(collection(db, "socios")), getDocs(query(collection(db, "saldos"), limit(2000)))]);
+  const m = new Map();
+  so.docs.forEach(d => { if ((d.data().nombre || "").toLowerCase().includes(key)) m.set(d.id, d.data().nombre); });
+  sa.docs.forEach(d => { if ((d.data().nombre || "").toLowerCase().includes(key) && !m.has(d.id)) m.set(d.id, d.data().nombre); });
+  $("resBuscar").innerHTML = m.size ? [...m].slice(0, 15).map(([t, n]) => `<a href="#" data-t="${esc(t)}">${esc(n)} · ${fmtTel(t)}</a>`).join("<br>") : "Sin resultados.";
+  $("resBuscar").querySelectorAll("a").forEach(a => a.onclick = ev => { ev.preventDefault(); abrirFicha(a.dataset.t); });
+};
+$("fCodigo").onsubmit = async e => { e.preventDefault(); verCodigo($("qCod").value.trim().toUpperCase()); };
+async function verCodigo(code){
+  const el = $("resCodigo"); if (!code) return;
+  const c = await getDoc(doc(db, "canjes", code));
+  if (!c.exists()) return msg(el, false, "No existe el código " + code + ".");
+  const d = c.data(), venc = d.vence && d.vence.toMillis() < Date.now();
+  el.innerHTML = `<div><span class="code">${esc(code)}</span><br><b>${esc(d.premioNombre)}</b> · ${pts(d.puntos)} pts<br>${esc(d.nombre || "")} · ${fmtTel(d.tel)}<br><span class="mut">Pedido ${fechaCorta(d.creado)} · ${venc && d.estado === "pendiente" ? "VENCIDO" : esc(d.estado)}</span></div>` + (d.estado === "pendiente" && !venc ? `<div class="row" style="margin-top:10px"><button class="btn ok" id="cEnt">Entregar premio</button><button class="btn sec" id="cCan">Cancelar</button></div>` : "");
+  if ($("cEnt")) {
+    $("cEnt").onclick = async () => { $("cEnt").disabled = true; try { const r = await entregarCanje(code); msg(el, true, "Entregado: " + r.premioNombre + ". Cobralo en Fudo con 100% de descuento."); abrirFicha(r.tel); } catch(err) { msg(el, false, err.message); } };
+    $("cCan").onclick = async () => { await cancelarCanje(code); verCodigo(code); };
+  }
+}
+
+let fichaUnsub = null;
+async function abrirFicha(tel){
+  if (fichaUnsub) fichaUnsub(); $("qTel").value = fmtTel(tel);
+  const el = $("ficha");
+  const pinta = async () => {
+    const [so, sa, mv, cj, tu] = await Promise.all([getDoc(doc(db, "socios", tel)), getDoc(doc(db, "saldos", tel)), getDocs(query(collection(db, "saldos", tel, "movs"), orderBy("fecha", "desc"), limit(15))), getDocs(query(collection(db, "canjes"), where("tel", "==", tel))), getDoc(doc(db, "telUid", tel))]);
+    const S = sa.exists() ? sa.data() : {}, So = so.exists() ? so.data() : null, g = gasto12(S.gastoMes), { nivel, siguiente, falta } = nivelDe(CFG, g);
+    const pend = cj.docs.map(d => ({ id: d.id, ...d.data() })).filter(c => c.estado === "pendiente");
+    el.innerHTML = `<div class="card"><div class="row" style="align-items:flex-start"><div style="flex:2"><h2 style="font-size:28px">${esc(So?.nombre || S.nombre || "Sin nombre")}</h2><div>${fmtTel(tel)} · <span class="pill" style="background:${esc(nivel.color)}">${esc(nivel.nombre)} ${nivel.pct}%</span> ${So ? "· Socio desde " + fechaCorta(So.creado) : '· <b>Todavía no se registró</b> (los puntos lo esperan)'}${So?.cumple ? " · Cumple " + esc(So.cumple.slice(8,10) + "/" + So.cumple.slice(5,7)) : ""}</div><div class="mut small">Compró ${pesos(g)} en 12 meses${siguiente ? " · le faltan " + pesos(falta) + " para " + esc(siguiente.nombre) : ""}${S.ultimaCompra ? " · última compra " + fechaCorta(S.ultimaCompra) : ""}</div></div><div style="text-align:right"><div class="big">${pts(S.puntos || 0)}</div><div class="mut small">puntos</div></div></div>
+      ${pend.length ? `<h3 style="margin-top:14px;font-size:20px">Canjes para entregar</h3>` + pend.map(c => `<div class="row" style="margin-top:6px"><span><b class="code" style="font-size:22px">${esc(c.id)}</b> ${esc(c.premioNombre)} · ${pts(c.puntos)} pts</span><button class="btn ok" style="flex:0" data-ent="${esc(c.id)}">Entregar</button></div>`).join("") : ""}
+      <div class="grid2" style="margin-top:14px">
+        <form id="fxCompra"><b>Sumar compra</b><div class="row"><input id="fxMonto" inputmode="numeric" placeholder="Monto $" required><select id="fxLocal" style="flex:0 0 140px"><option>Washington</option><option>14 de Julio</option></select><button class="btn" style="flex:0">Sumar</button></div></form>
+        <form id="fxAjuste"><b>Ajustar puntos</b><div class="row"><input id="fxPts" inputmode="numeric" placeholder="+500 o -500" required><input id="fxMot" placeholder="Motivo" required><button class="btn sec" style="flex:0">Aplicar</button></div></form>
+      </div>
+      <div id="fxMsg"></div>
+      <div class="row" style="margin-top:10px">${tu.exists() && !tu.data().reset ? '<button class="btn sec" id="fxReset" style="flex:0;white-space:nowrap">Habilitar PIN nuevo</button>' : tu.exists() ? '<span class="mut small">PIN habilitado para cambiar: el cliente tiene que tocar “Hacerme socio”.</span>' : ""}${CFG.niveles.some(n => n.id === "oro") && nivel.id === "oro" ? '<button class="btn sec" id="fxCumple" style="flex:0;white-space:nowrap">Dar regalo de cumpleaños</button>' : ""}</div>
+      <h3 style="margin-top:14px;font-size:20px">Movimientos</h3>
+      <table>${mv.docs.map(d => d.data()).map(m => `<tr><td>${fechaCorta(m.fecha)}</td><td>${esc(m.tipo)}${m.local ? " · " + esc(m.local) : ""}<br><span class="mut small">${m.monto ? pesos(m.monto) + " · " : ""}${esc(m.detalle || "")}</span></td><td class="n"><b style="color:${m.puntos >= 0 ? "var(--ok)" : "var(--red)"}">${m.puntos >= 0 ? "+" : ""}${pts(m.puntos)}</b></td></tr>`).join("") || '<tr><td class="mut">Sin movimientos.</td></tr>'}</table></div>`;
+    el.querySelectorAll("[data-ent]").forEach(b => b.onclick = async () => { b.disabled = true; try { const r = await entregarCanje(b.dataset.ent); pinta(); msg($("fxMsg"), true, "Entregado: " + r.premioNombre + ". Cobralo en Fudo con 100% de descuento."); } catch(err) { msg($("fxMsg"), false, err.message); b.disabled = false; } });
+    $("fxCompra").onsubmit = async e => { e.preventDefault(); const m = Number($("fxMonto").value.replace(/\D/g, "")); if (!m) return; try { const r = await sumarCompra({ tel, monto: m, local: $("fxLocal").value, nombre: So?.nombre }); await pinta(); msg($("fxMsg"), true, "Sumados " + pts(r.puntos) + " puntos (" + r.nivel + ")."); } catch(err) { msg($("fxMsg"), false, err.message); } };
+    $("fxAjuste").onsubmit = async e => { e.preventDefault(); const p = parseInt($("fxPts").value.replace(/[^\d-]/g, ""), 10); if (!p) return; try { await ajustar(tel, p, $("fxMot").value.trim()); await pinta(); msg($("fxMsg"), true, "Ajuste aplicado."); } catch(err) { msg($("fxMsg"), false, err.message); } };
+    if ($("fxReset")) $("fxReset").onclick = async () => { await updateDoc(doc(db, "telUid", tel), { reset: true, ver: (tu.data().ver || 1) + 1 }); await pinta(); msg($("fxMsg"), true, "Listo. Decile que entre en Club Tomasito, toque “Hacerme socio” con su teléfono y elija un PIN nuevo. Sus puntos se mantienen."); };
+    if ($("fxCumple")) $("fxCumple").onclick = async () => { const v = prompt("¿Cuántos puntos de regalo?", "5000"); const p = parseInt(v, 10); if (p > 0) { await ajustar(tel, p, "Regalo de cumpleaños", "regalo"); await pinta(); msg($("fxMsg"), true, "Regalo cargado."); } };
+  };
+  el.innerHTML = '<p class="mut">Cargando…</p>'; await pinta();
+}
+
+// ---------- canjes ----------
+function pintarPendientes(list){
+  list.sort((a,b) => (a.creado?.seconds||0) - (b.creado?.seconds||0));
+  const vig = list.filter(c => !c.vence || c.vence.toMillis() > Date.now());
+  $("nPend").textContent = vig.length ? "(" + vig.length + ")" : "";
+  $("pendTabla").innerHTML = list.length ? `<table><tr><th>Código</th><th>Premio</th><th>Cliente</th><th>Vence</th><th></th></tr>${list.map(c => { const v = c.vence && c.vence.toMillis() < Date.now(); return `<tr><td class="code" style="font-size:20px">${esc(c.id)}</td><td>${esc(c.premioNombre)}<br><span class="mut small">${pts(c.puntos)} pts</span></td><td>${esc(c.nombre)}<br><span class="mut small">${fmtTel(c.tel)}</span></td><td>${v ? '<b style="color:var(--red)">Vencido</b>' : fechaCorta(c.vence)}</td><td>${v ? `<button class="btn sec" data-can="${esc(c.id)}">Quitar</button>` : `<button class="btn ok" data-ent="${esc(c.id)}">Entregar</button>`}</td></tr>`; }).join("")}</table>` : '<p class="mut">No hay canjes pendientes.</p>';
+  $("pendTabla").querySelectorAll("[data-ent]").forEach(b => b.onclick = async () => { b.disabled = true; try { await entregarCanje(b.dataset.ent); pintarEntregados(); } catch(err) { alert(err.message); b.disabled = false; } });
+  $("pendTabla").querySelectorAll("[data-can]").forEach(b => b.onclick = () => cancelarCanje(b.dataset.can));
+}
+async function pintarEntregados(){
+  const s = await getDocs(query(collection(db, "canjes"), where("estado", "==", "entregado"), limit(200)));
+  const l = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => (b.entregado?.seconds||0) - (a.entregado?.seconds||0)).slice(0, 30);
+  $("entTabla").innerHTML = l.length ? `<table>${l.map(c => `<tr><td>${fechaCorta(c.entregado)}</td><td>${esc(c.premioNombre)}</td><td>${esc(c.nombre)} · ${fmtTel(c.tel)}</td><td class="n">${pts(c.puntos)}</td></tr>`).join("")}</table>` : '<p class="mut">Todavía no hay canjes entregados.</p>';
+}
+
+// ---------- cargar ventas ----------
+const normNom = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+function parseFecha(v){
+  if (v instanceof Date) return v;
+  if (typeof v === "number") return new Date(Math.round((v - 25569) * 864e5) + new Date().getTimezoneOffset() * 6e4);
+  const m = String(v || "").match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})(?:[ T]+(\d{1,2}):(\d{2}))?/);
+  if (m) return new Date(+(m[3].length === 2 ? "20" + m[3] : m[3]), +m[2] - 1, +m[1], +(m[4] || 12), +(m[5] || 0));
+  const d = new Date(v); return isNaN(d) ? null : d;
+}
+const numero = v => typeof v === "number" ? v : Number(String(v || "").replace(/[^\d,.-]/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", ".")) || 0;
+async function leerArchivo(f){
+  let buf = await f.arrayBuffer();
+  if (/\.zip$/i.test(f.name)) {
+    const z = await JSZip.loadAsync(buf); const n = Object.keys(z.files).find(k => /venta/i.test(k) && /\.(xlsx|xls|csv)$/i.test(k)) || Object.keys(z.files).find(k => /\.(xlsx|xls|csv)$/i.test(k));
+    if (!n) throw new Error("El .zip no trae un archivo de ventas.");
+    buf = await z.files[n].async("arraybuffer");
+  }
+  const wb = XLSX.read(buf, { type: "array", cellDates: true });
+  const sh = wb.Sheets[wb.SheetNames.find(n => /^ventas$/i.test(n)) || wb.SheetNames[0]];
+  const rows = XLSX.utils.sheet_to_json(sh, { header: 1, raw: true, defval: "" });
+  const h = rows.findIndex(r => r.some(c => /^id$/i.test(String(c).trim())) && r.some(c => /cliente/i.test(String(c))));
+  if (h < 0) throw new Error("No encontré las columnas Id y Cliente. ¿Es el export de Ventas de Fudo?");
+  const H = rows[h].map(c => String(c).trim()), col = re => H.findIndex(c => re.test(c));
+  const ci = { id: col(/^id$/i), fecha: col(/^fecha/i) >= 0 ? col(/^fecha/i) : col(/creaci|fecha/i), total: col(/^total$/i) >= 0 ? col(/^total$/i) : col(/total/i), cliente: col(/cliente/i), origen: col(/origen/i), estado: col(/estado/i), tipo: col(/tipo de venta/i) };
+  if (ci.total < 0) throw new Error("No encontré la columna Total.");
+  return rows.slice(h + 1).filter(r => r[ci.id] !== "").map(r => ({ id: String(r[ci.id]).trim(), fecha: parseFecha(r[ci.fecha]), total: numero(r[ci.total]), cliente: String(r[ci.cliente] || "").trim(), origen: ci.origen >= 0 ? String(r[ci.origen]) : "", estado: ci.estado >= 0 ? String(r[ci.estado]) : "", tipo: ci.tipo >= 0 ? String(r[ci.tipo]) : "" }));
+}
+let LOTE = null;
+$("vFile").onchange = async () => {
+  const f = $("vFile").files[0]; if (!f) return; const el = $("vPrev"); el.innerHTML = '<p class="mut">Leyendo…</p>';
+  try {
+    const loc = $("vLocal").value, ventas = await leerArchivo(f);
+    const alias = Object.fromEntries((await getDocs(collection(db, "alias"))).docs.map(d => [d.id, d.data().tel]));
+    const out = { ok: [], apps: 0, canc: 0, cero: 0, sinTel: new Map() };
+    for (const v of ventas) {
+      if (/pedidos\s*ya|rappi/i.test(v.origen + " " + v.tipo)) { out.apps++; continue; }
+      if (/cancel|anulad|elimin/i.test(v.estado)) { out.canc++; continue; }
+      if (!(v.total > 0) || !v.fecha) { out.cero++; continue; }
+      const tel = telEnTexto(v.cliente) || alias[normNom(v.cliente)] || "";
+      const item = { ...v, ventaId: loc + "-" + v.id, tel, nombre: v.cliente.replace(/[\d\-\/().+]+/g, " ").replace(/\s+/g, " ").trim() };
+      if (tel) out.ok.push(item);
+      else if (v.cliente) { const k = normNom(v.cliente); const g = out.sinTel.get(k) || { nombre: v.cliente, n: 0, total: 0, items: [] }; g.n++; g.total += v.total; g.items.push(item); out.sinTel.set(k, g); }
+    }
+    const ya = new Set(); for (const it of out.ok) { const s = await getDoc(doc(db, "ventas", it.ventaId)); if (s.exists()) ya.add(it.ventaId); }
+    out.nuevas = out.ok.filter(i => !ya.has(i.ventaId)); out.ya = ya.size; LOTE = { loc, out };
+    const sinT = [...out.sinTel.entries()].sort((a,b) => b[1].total - a[1].total);
+    el.innerHTML = `<table><tr><td>Ventas en el archivo</td><td class="n">${ventas.length}</td></tr><tr><td><b>Con teléfono, para sumar</b></td><td class="n"><b>${out.nuevas.length}</b> (${pesos(out.nuevas.reduce((t,i) => t + i.total, 0))})</td></tr><tr><td>Ya cargadas antes</td><td class="n">${out.ya}</td></tr><tr><td>PedidosYa / Rappi (no suman)</td><td class="n">${out.apps}</td></tr><tr><td>Canceladas o en $0</td><td class="n">${out.canc + out.cero}</td></tr><tr><td>Sin teléfono</td><td class="n">${[...out.sinTel.values()].reduce((t,g) => t + g.n, 0)}</td></tr></table>
+      ${sinT.length ? `<details style="margin-top:10px"><summary><b>Asignar teléfono a clientes sin número</b> <span class="mut small">(se recuerda para las próximas cargas)</span></summary><div class="scroll small" style="margin-top:8px">${sinT.slice(0, 80).map(([k, g]) => `<div class="row" style="margin:4px 0"><span style="flex:2">${esc(g.nombre)} <span class="mut">· ${g.n} venta${g.n > 1 ? "s" : ""} · ${pesos(g.total)}</span></span><input data-alias="${esc(k)}" inputmode="tel" placeholder="Teléfono"></div>`).join("")}</div></details>` : ""}
+      <button class="btn ok" id="vOk" style="margin-top:12px">Sumar puntos</button><div class="progress" style="margin-top:10px" hidden id="vProg"><i></i></div><div id="vRes"></div>`;
+    $("vOk").onclick = procesarLote;
+  } catch(err) { console.error(err); msg(el, false, err.message || "No se pudo leer el archivo."); }
+};
+async function procesarLote(){
+  const { loc, out } = LOTE, items = [...out.nuevas];
+  for (const inp of document.querySelectorAll("[data-alias]")) {
+    const t = normTel(inp.value); if (!t) continue; const g = out.sinTel.get(inp.dataset.alias);
+    await setDoc(doc(db, "alias", inp.dataset.alias), { tel: t, nombre: g.nombre, por: ME.email });
+    g.items.forEach(i => items.push({ ...i, tel: t }));
+  }
+  items.sort((a,b) => a.fecha - b.fecha);
+  $("vOk").disabled = true; $("vProg").hidden = false; const bar = $("vProg").firstElementChild;
+  let ok = 0, rep = 0, err = 0, tot = 0;
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i];
+    try { const r = await sumarCompra({ tel: it.tel, monto: it.total, fecha: it.fecha, local: LOCALES[loc], ventaId: it.ventaId, nombre: it.nombre }); if (r.repetida) rep++; else { ok++; tot += r.puntos; } }
+    catch(e) { console.error(e); err++; }
+    bar.style.width = ((i + 1) / items.length * 100) + "%";
+  }
+  msg($("vRes"), !err, `Listo: ${ok} ventas sumaron ${pts(tot)} puntos.${rep ? " " + rep + " ya estaban cargadas." : ""}${err ? " " + err + " fallaron: probá subir el archivo de nuevo." : ""}`);
+  $("vFile").value = "";
+}
+$("fManual").onsubmit = async e => {
+  e.preventDefault(); const tel = normTel($("mTel").value), m = Number($("mMonto").value.replace(/\D/g, ""));
+  if (!tel) return msg($("mRes"), false, "Teléfono inválido."); if (!m) return;
+  try { const r = await sumarCompra({ tel, monto: m, local: $("mLocal").value }); msg($("mRes"), true, "Sumados " + pts(r.puntos) + " puntos a " + fmtTel(tel) + " (" + r.nivel + ")."); $("mMonto").value = ""; } catch(err) { msg($("mRes"), false, err.message); }
+};
+
+// ---------- premios ----------
+const SUGERIDOS = [
+  { emoji: "🍨", nombre: "Helado Casatta", prod: "109", nivelMin: "" },
+  { emoji: "🍺", nombre: "Pinta de cerveza artesanal", prod: "91", nivelMin: "", desc: "Para tomar en el local" },
+  { emoji: "🍕", nombre: "Media Muzzarella", prod: "1", nivelMin: "" },
+  { emoji: "🍕", nombre: "Muzzarella grande", prod: "6", nivelMin: "" },
+  { emoji: "🧅", nombre: "Fugazzeta grande", prod: "39", nivelMin: "plata" },
+  { emoji: "🍻", nombre: "Jarra de cerveza artesanal", prod: "92", nivelMin: "plata", desc: "Para tomar en el local" },
+  { emoji: "🤤", nombre: "Pizza Rellena Clásica", prod: "57", nivelMin: "oro" }
+];
+function pintarPremios(){
+  const nv = id => CFG.niveles.find(n => n.id === id);
+  $("pVacio").hidden = !!PREMIOS.length;
+  $("pTabla").innerHTML = PREMIOS.length ? `<table><tr><th></th><th>Premio</th><th class="n">Puntos</th><th>Nivel</th><th>Carta</th><th></th></tr>${PREMIOS.map(p => { const pr = p.prod && PROD[p.prod]; const dif = pr && pr.precio && pr.precio !== p.puntos; return `<tr style="${p.activo ? "" : "opacity:.5"}"><td style="font-size:26px">${esc(p.emoji || "🎁")}</td><td><b>${esc(p.nombre)}</b>${p.activo ? "" : " (oculto)"}<br><span class="mut small">${esc(p.desc || "")}</span></td><td class="n">${pts(p.puntos)}</td><td>${p.nivelMin ? `<span class="pill" style="background:${esc(nv(p.nivelMin)?.color || "#999")}">${esc(nv(p.nivelMin)?.nombre || p.nivelMin)}</span>` : "Todos"}</td><td class="small">${pr ? pesos(pr.precio) + (dif ? ' <b style="color:var(--red)">≠</b>' : "") : "–"}</td><td><button class="btn sec" data-ed="${esc(p.id)}">Editar</button></td></tr>`; }).join("")}</table>` : '<p class="mut">Todavía no hay premios.</p>';
+  $("pTabla").querySelectorAll("[data-ed]").forEach(b => b.onclick = () => editarPremio(b.dataset.ed));
+}
+let EDIT = null;
+function editarPremio(id){
+  const p = id ? PREMIOS.find(x => x.id === id) : { emoji: "🍕", nombre: "", desc: "", puntos: "", nivelMin: "", activo: true, prod: "" };
+  EDIT = id || null; $("pForm").hidden = false; $("pfTit").textContent = id ? "Editar premio" : "Nuevo premio"; $("pfBorrar").hidden = !id;
+  $("pfNivel").innerHTML = '<option value="">Todos los niveles</option>' + CFG.niveles.filter(n => n.min > 0).map(n => `<option value="${esc(n.id)}">Desde ${esc(n.nombre)}</option>`).join("");
+  $("pfEmoji").value = p.emoji || ""; $("pfNom").value = p.nombre; $("pfDesc").value = p.desc || ""; $("pfPts").value = p.puntos; $("pfNivel").value = p.nivelMin || ""; $("pfAct").value = p.activo ? "1" : "0";
+  $("pfProd").value = p.prod && PROD[p.prod] ? p.prod + " · " + PROD[p.prod].nombre + " · " + pesos(PROD[p.prod].precio) : "";
+  $("pForm").scrollIntoView({ behavior: "smooth" });
+}
+$("pfProd").onchange = () => { const k = $("pfProd").value.split(" · ")[0]; if (PROD[k]) { $("pfPts").value = PROD[k].precio; if (!$("pfNom").value) $("pfNom").value = PROD[k].nombre; } };
+$("pNuevo").onclick = () => editarPremio(null);
+$("pfCancelar").onclick = () => $("pForm").hidden = true;
+$("pfGuardar").onclick = async () => {
+  const d = { emoji: $("pfEmoji").value.trim() || "🎁", nombre: $("pfNom").value.trim(), desc: $("pfDesc").value.trim(), puntos: parseInt($("pfPts").value.replace(/\D/g, ""), 10) || 0, nivelMin: $("pfNivel").value, activo: $("pfAct").value === "1", prod: PROD[$("pfProd").value.split(" · ")[0]] ? $("pfProd").value.split(" · ")[0] : "" };
+  if (!d.nombre || !d.puntos) return alert("Completá nombre y puntos.");
+  if (EDIT) await setDoc(doc(db, "premios", EDIT), d); else await addDoc(collection(db, "premios"), d);
+  $("pForm").hidden = true;
+};
+$("pfBorrar").onclick = async () => { if (EDIT && confirm("¿Borrar este premio?")) { await deleteDoc(doc(db, "premios", EDIT)); $("pForm").hidden = true; } };
+$("pSugeridos").onclick = async () => { const b = writeBatch(db); SUGERIDOS.forEach(s => { const pr = PROD[s.prod]; b.set(doc(collection(db, "premios")), { emoji: s.emoji, nombre: s.nombre, desc: s.desc || "", puntos: pr ? pr.precio : 0, nivelMin: s.nivelMin, activo: !!(pr && pr.precio && pr.activo), prod: pr ? s.prod : "" }); }); await b.commit(); };
+$("pPrecios").onclick = async () => { let n = 0; for (const p of PREMIOS) { const pr = p.prod && PROD[p.prod]; if (pr && pr.precio && pr.precio !== p.puntos) { await updateDoc(doc(db, "premios", p.id), { puntos: pr.precio }); n++; } } alert(n ? "Actualizados " + n + " premios con el precio de la carta." : "Ya estaban todos al día."); };
+
+// ---------- socios ----------
+async function pintarSocios(){
+  const [so, sa] = await Promise.all([getDocs(collection(db, "socios")), getDocs(collection(db, "saldos"))]);
+  const socios = Object.fromEntries(so.docs.map(d => [d.id, d.data()]));
+  const filas = sa.docs.map(d => ({ tel: d.id, ...d.data(), socio: socios[d.id] }));
+  so.docs.forEach(d => { if (!filas.some(f => f.tel === d.id)) filas.push({ tel: d.id, puntos: 0, gastoMes: {}, socio: d.data() }); });
+  $("kSocios").textContent = so.size; $("kSaldos").textContent = sa.size; $("kPts").textContent = pts(filas.reduce((t,f) => t + (f.puntos || 0), 0));
+  const mes = String(new Date().getMonth() + 1).padStart(2, "0");
+  const cum = so.docs.map(d => ({ tel: d.id, ...d.data() })).filter(s => s.cumple && s.cumple.slice(5,7) === mes).sort((a,b) => a.cumple.slice(8) < b.cumple.slice(8) ? -1 : 1);
+  $("cumples").innerHTML = cum.length ? cum.map(s => { const n = nivelDe(CFG, gasto12(filas.find(f => f.tel === s.tel)?.gastoMes)).nivel; return `<div>${esc(s.cumple.slice(8,10))}/${mes} · <a href="#" data-t="${esc(s.tel)}">${esc(s.nombre)}</a> · <span class="pill" style="background:${esc(n.color)}">${esc(n.nombre)}</span></div>`; }).join("") : '<p class="mut">Nadie cumple este mes.</p>';
+  const dibuja = () => {
+    const f = normNom($("sFiltro").value), l = filas.filter(x => !f || normNom((x.socio?.nombre || x.nombre || "") + " " + x.tel).includes(f)).map(x => ({ ...x, g: gasto12(x.gastoMes) })).sort((a,b) => b.g - a.g).slice(0, 300);
+    $("sTabla").innerHTML = `<table><tr><th>Cliente</th><th>Nivel</th><th class="n">12 meses</th><th class="n">Puntos</th></tr>${l.map(x => { const n = nivelDe(CFG, x.g).nivel; return `<tr><td><a href="#" data-t="${esc(x.tel)}">${esc(x.socio?.nombre || x.nombre || "Sin nombre")}</a><br><span class="mut small">${fmtTel(x.tel)}${x.socio ? " · socio" : " · sin registrar"}</span></td><td><span class="pill" style="background:${esc(n.color)}">${esc(n.nombre)}</span></td><td class="n">${pesos(x.g)}</td><td class="n">${pts(x.puntos)}</td></tr>`; }).join("")}</table>`;
+    document.querySelectorAll("#tSocios [data-t]").forEach(a => a.onclick = e => { e.preventDefault(); document.querySelector('nav.tabs [data-t="tCaja"]').click(); abrirFicha(a.dataset.t); });
+  };
+  $("sFiltro").oninput = dibuja; dibuja();
+}
+
+// ---------- ajustes ----------
+function pintarAjustes(){
+  $("aNiveles").innerHTML = CFG.niveles.map((n, i) => `<div class="row" style="align-items:flex-end;border-bottom:1px solid var(--line);padding-bottom:10px"><div><label>Nombre</label><input data-n="${i}" data-k="nombre" value="${esc(n.nombre)}"></div><div><label>Desde $ (12 meses)</label><input data-n="${i}" data-k="min" inputmode="numeric" value="${n.min}" ${i === 0 ? "disabled" : ""}></div><div><label>% en puntos</label><input data-n="${i}" data-k="pct" inputmode="decimal" value="${n.pct}"></div><div style="flex:0 0 70px"><label>Color</label><input type="color" data-n="${i}" data-k="color" value="${esc(n.color)}" style="padding:2px;height:44px"></div><div style="flex:100%"><label>Beneficios (uno por línea)</label><textarea data-n="${i}" data-k="beneficios" rows="2">${esc((n.beneficios || []).join("\n"))}</textarea></div></div>`).join("");
+  $("aVenc").value = CFG.vencMeses; $("aDias").value = CFG.diasCanje; $("aWa").value = CFG.whatsapp;
+  if (ME.dueno) pintarAdmins();
+}
+$("aGuardar").onclick = async () => {
+  const niveles = CFG.niveles.map((n, i) => { const g = k => document.querySelector(`[data-n="${i}"][data-k="${k}"]`).value; return { ...n, nombre: g("nombre").trim() || n.nombre, min: i === 0 ? 0 : Number(g("min").replace(/\D/g, "")) || 0, pct: Number(g("pct").replace(",", ".")) || 0, color: g("color"), beneficios: g("beneficios").split("\n").map(s => s.trim()).filter(Boolean) }; });
+  const c = { niveles, vencMeses: Number($("aVenc").value) || 12, diasCanje: Number($("aDias").value) || 7, whatsapp: $("aWa").value.replace(/\D/g, "") || CONFIG_DEF.whatsapp };
+  await setDoc(doc(db, "config", "club"), c); CFG = { ...CONFIG_DEF, ...c }; $("aMsg").textContent = "Guardado ✓"; setTimeout(() => $("aMsg").textContent = "", 2500);
+};
+async function pintarAdmins(){
+  const s = await getDocs(collection(db, "admins"));
+  $("admList").innerHTML = s.docs.map(d => `<div class="row" style="margin:4px 0"><span>${esc(d.id)}${d.data().dueno ? " · dueño" : ""}</span>${d.data().dueno ? "" : `<button class="btn sec" style="flex:0" data-del="${esc(d.id)}">Quitar</button>`}</div>`).join("");
+  $("admList").querySelectorAll("[data-del]").forEach(b => b.onclick = async () => { await deleteDoc(doc(db, "admins", b.dataset.del)); pintarAdmins(); });
+}
+$("fAdm").onsubmit = async e => { e.preventDefault(); await setDoc(doc(db, "admins", $("admMail").value.trim().toLowerCase()), { dueno: false, agregado: serverTimestamp() }); $("admMail").value = ""; pintarAdmins(); };
+</script>
+</body>
+</html>

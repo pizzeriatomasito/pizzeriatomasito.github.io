@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Club Tomasito · Sumá puntos y canjealos por pizza</title>
+<meta name="description" content="El club de Pizzería Tomasito: cada compra suma puntos que canjeás por pizzas, bebidas y más. Niveles Bronce, Plata y Oro.">
+<link rel="icon" href="../logo.png">
+<meta name="theme-color" content="#cf0a2c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+[hidden]{display:none!important}
+:root{--paper:#fff;--soft:#f6f2ec;--ink:#1a1a1a;--red:#cf0a2c;--mut:#666;--line:#e5e5e5;--ok:#1f8a3b;--lv:#b5743a}
+@media (prefers-color-scheme:dark){:root{--paper:#141414;--soft:#1f1d1b;--ink:#f3f3f3;--mut:#aaa;--line:#2e2e2e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:500 19px/1.35 "Barlow Condensed",system-ui,sans-serif;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+h1,h2,h3{font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase;line-height:1.05;margin:0;letter-spacing:.01em}
+a{color:inherit}
+button,input,select{font:inherit;color:inherit}
+.w{max-width:560px;margin:0 auto;padding:0 18px}
+header.top{background:var(--red);color:#fff;padding:14px 0 18px;padding-top:calc(14px + env(safe-area-inset-top,0px))}
+header.top .w{display:flex;align-items:center;gap:12px}
+header.top img{width:52px;height:52px;border-radius:50%;background:#fff}
+header.top h1{font-size:30px}
+header.top small{display:block;font-size:16px;opacity:.9;text-transform:none;font-family:"Barlow Condensed",sans-serif}
+header.top .out{margin-left:auto;background:rgba(255,255,255,.15);border:0;color:#fff;border-radius:999px;padding:6px 14px;font-size:16px;cursor:pointer}
+.card{background:var(--soft);border-radius:18px;padding:18px;margin:16px 0}
+.mut{color:var(--mut)}
+label{display:block;font-weight:600;margin:12px 0 4px}
+input{width:100%;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--paper);font-size:20px}
+input:focus{outline:none;border-color:var(--red)}
+.pin{letter-spacing:.5em;text-align:center;font-size:26px}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:14px;margin-top:16px;background:var(--red);color:#fff;font:400 22px Anton,Impact,sans-serif;text-transform:uppercase;letter-spacing:.02em;cursor:pointer}
+.btn.alt{background:transparent;color:var(--ink);border:2px solid var(--line);font:600 19px "Barlow Condensed",sans-serif;text-transform:none}
+.btn:disabled{opacity:.55}
+.err{color:var(--red);font-weight:600;min-height:1.3em;margin:8px 0 0}
+.tabs2{display:flex;gap:6px;background:var(--soft);padding:5px;border-radius:14px;margin-top:18px}
+.tabs2 button{flex:1;border:0;background:none;border-radius:10px;padding:10px;font-weight:700;cursor:pointer}
+.tabs2 button[aria-selected=true]{background:var(--paper);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.hero-lv{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+.hero-lv div{border-radius:14px;padding:10px 8px;text-align:center;color:#fff}
+.hero-lv b{display:block;font:400 20px Anton,sans-serif;text-transform:uppercase}
+/* tarjeta de socio */
+.socio{position:relative;border-radius:22px;padding:20px;color:#fff;background:linear-gradient(135deg,var(--lv),color-mix(in srgb,var(--lv) 55%,#000));overflow:hidden;margin-top:18px;box-shadow:0 10px 24px rgba(0,0,0,.18)}
+.socio::after{content:"";position:absolute;right:-60px;top:-60px;width:200px;height:200px;border-radius:50%;background:rgba(255,255,255,.12)}
+.socio .lvl{font:400 16px Anton,sans-serif;text-transform:uppercase;letter-spacing:.1em;opacity:.95}
+.socio .nm{font:700 24px "Barlow Condensed",sans-serif;margin-top:2px}
+.socio .pt{font:400 56px/1 Anton,sans-serif;margin-top:14px}
+.socio .pt small{font-size:20px;margin-left:6px}
+.socio .eq{opacity:.92}
+.socio .qrb{position:absolute;right:16px;bottom:16px;background:#fff;border-radius:12px;padding:6px;border:0;cursor:pointer;z-index:1}
+.socio .qrb canvas,.socio .qrb img{display:block;width:64px;height:64px}
+.bar{height:12px;border-radius:999px;background:color-mix(in srgb,var(--ink) 12%,transparent);overflow:hidden;margin:8px 0 4px}
+.bar i{display:block;height:100%;border-radius:999px;background:var(--lv)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.list li:last-child{border-bottom:0}
+.plus{color:var(--ok);font-weight:700}.minus{color:var(--red);font-weight:700}
+/* tienda */
+.prem{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pr{background:var(--soft);border-radius:16px;padding:14px;text-align:center;border:2px solid transparent;cursor:pointer;display:flex;flex-direction:column;gap:4px}
+.pr .em{font-size:44px;line-height:1.1}
+.pr b{font-size:19px;line-height:1.15}
+.pr .c{font:400 20px Anton,sans-serif;color:var(--red)}
+.pr.no{opacity:.55}
+.pr .tag{font-size:14px;font-weight:700;border-radius:999px;padding:2px 8px;align-self:center;color:#fff}
+.code{font:400 44px Anton,sans-serif;letter-spacing:.12em;text-align:center;background:var(--paper);border:3px dashed var(--red);border-radius:16px;padding:12px;margin:12px 0}
+nav.bt{position:fixed;left:0;right:0;bottom:0;background:var(--paper);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom,0px);z-index:50}
+nav.bt button{flex:1;border:0;background:none;padding:10px 0 12px;font-weight:700;font-size:15px;cursor:pointer;color:var(--mut)}
+nav.bt button span{display:block;font-size:24px;line-height:1.1}
+nav.bt button[aria-current=page]{color:var(--red)}
+dialog{border:0;border-radius:20px;padding:22px;max-width:420px;width:calc(100% - 32px);background:var(--paper);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+.lvcard{border-radius:16px;padding:16px;color:#fff;margin:12px 0}
+.lvcard ul{margin:8px 0 0;padding-left:20px}
+.chip{display:inline-block;background:var(--paper);border-radius:999px;padding:2px 10px;font-size:15px;font-weight:700}
+.load{text-align:center;padding:60px 0}
+</style>
+</head>
+<body>
+<header class="top"><div class="w">
+  <a href="../"><img src="../logo.png" alt="Pizzería Tomasito"></a>
+  <div><h1>Club Tomasito</h1><small>Cada compra suma. Canjeá por pizza.</small></div>
+  <button class="out" id="salir" hidden>Salir</button>
+</div></header>
+
+<main class="w">
+  <div class="load" id="cargando"><p class="mut">Cargando…</p></div>
+
+  <!-- ===== Entrada ===== -->
+  <section id="vEntrada" hidden>
+    <div class="hero-lv" id="heroLv"></div>
+    <p>Sumás <b>puntos</b> con cada compra en el local, por la tienda online o por WhatsApp. <b>1 punto = $1</b> para canjear por pizzas, bebidas y más.</p>
+    <div class="tabs2" role="tablist">
+      <button role="tab" id="tEntrar" aria-selected="true">Ya soy socio</button>
+      <button role="tab" id="tRegistro" aria-selected="false">Hacerme socio</button>
+    </div>
+    <form id="fEntrar" class="card" autocomplete="on">
+      <label for="eTel">Tu teléfono</label>
+      <input id="eTel" inputmode="tel" autocomplete="tel" placeholder="291 4567890" required>
+      <label for="ePin">PIN (4 números)</label>
+      <input id="ePin" class="pin" inputmode="numeric" maxlength="4" pattern="\d{4}" autocomplete="current-password" required>
+      <p class="err" id="eErr"></p>
+      <button class="btn" type="submit">Entrar</button>
+      <p class="mut" style="text-align:center;margin:14px 0 0"><a href="#" id="olvide">Me olvidé el PIN</a></p>
+    </form>
+    <form id="fRegistro" class="card" hidden>
+      <label for="rNom">Nombre y apellido</label>
+      <input id="rNom" autocomplete="name" required maxlength="60">
+      <label for="rTel">Teléfono (el mismo que das al pedir)</label>
+      <input id="rTel" inputmode="tel" autocomplete="tel" placeholder="291 4567890" required>
+      <label for="rPin">Elegí un PIN de 4 números</label>
+      <input id="rPin" class="pin" inputmode="numeric" maxlength="4" pattern="\d{4}" autocomplete="new-password" required>
+      <label for="rPin2">Repetí el PIN</label>
+      <input id="rPin2" class="pin" inputmode="numeric" maxlength="4" pattern="\d{4}" autocomplete="new-password" required>
+      <label for="rCum">Tu cumpleaños <span class="mut">(opcional, para tu regalo)</span></label>
+      <input id="rCum" type="date">
+      <label style="display:flex;gap:10px;align-items:flex-start;font-weight:500"><input type="checkbox" id="rOk" style="width:auto;margin-top:5px" required> <span>Acepto las <a href="#" id="verBases">bases del Club</a>.</span></label>
+      <p class="err" id="rErr"></p>
+      <button class="btn" type="submit">Hacerme socio</button>
+    </form>
+  </section>
+
+  <!-- ===== Inicio ===== -->
+  <section id="vInicio" hidden>
+    <div class="socio" id="tarjeta">
+      <div class="lvl" id="sLv">Socio Bronce</div>
+      <div class="nm" id="sNom"></div>
+      <div class="pt"><span id="sPts">0</span><small>puntos</small></div>
+      <div class="eq" id="sEq"></div>
+      <button class="qrb" id="qrBtn" aria-label="Ver mi código de socio"><div id="qrMini"></div></button>
+    </div>
+    <div class="card" id="cNivel">
+      <div class="row"><b id="nTxt"></b><span class="chip" id="nPct"></span></div>
+      <div class="bar"><i id="nBar" style="width:0"></i></div>
+      <div class="mut" id="nSub"></div>
+    </div>
+    <div class="card" id="cPend" hidden>
+      <h3 style="font-size:22px">Canjes para retirar</h3>
+      <ul class="list" id="pendList"></ul>
+    </div>
+    <div class="card">
+      <h3 style="font-size:22px">¿Cómo sumo?</h3>
+      <p style="margin:8px 0 0">Al pagar en el local, pedir por la tienda online o por WhatsApp, <b>decí tu teléfono</b>. Los puntos aparecen acá en uno o dos días.</p>
+      <p class="mut" id="venc" style="margin:8px 0 0"></p>
+    </div>
+  </section>
+
+  <!-- ===== Tienda ===== -->
+  <section id="vTienda" hidden>
+    <h2 style="font-size:30px;margin-top:20px">Tienda de premios</h2>
+    <p class="mut" style="margin:4px 0 14px">Tenés <b id="tDisp">0</b> puntos para canjear.</p>
+    <div class="prem" id="premios"></div>
+    <p class="mut" id="sinPremios" hidden>Pronto vas a ver los premios acá.</p>
+  </section>
+
+  <!-- ===== Movimientos ===== -->
+  <section id="vMovs" hidden>
+    <h2 style="font-size:30px;margin-top:20px">Mis movimientos</h2>
+    <div class="card"><ul class="list" id="movs"></ul><p class="mut" id="sinMovs" hidden>Todavía no tenés movimientos. ¡Tu primera compra suma!</p></div>
+    <h3 style="font-size:22px">Mis canjes</h3>
+    <div class="card"><ul class="list" id="canjesList"></ul><p class="mut" id="sinCanjes" hidden>Todavía no canjeaste premios.</p></div>
+  </section>
+
+  <!-- ===== Niveles ===== -->
+  <section id="vNiveles" hidden>
+    <h2 style="font-size:30px;margin-top:20px">Niveles</h2>
+    <p class="mut" style="margin:4px 0 0">Tu nivel depende de lo que compraste en los últimos 12 meses. Cuanto más alto, más puntos ganás por cada compra.</p>
+    <div id="lvList"></div>
+    <button class="btn alt" id="basesBtn">Bases y condiciones</button>
+  </section>
+</main>
+
+<nav class="bt" id="nav" hidden>
+  <button data-v="vInicio" aria-current="page"><span>🏠</span>Inicio</button>
+  <button data-v="vTienda"><span>🎁</span>Tienda</button>
+  <button data-v="vMovs"><span>🧾</span>Movimientos</button>
+  <button data-v="vNiveles"><span>⭐</span>Niveles</button>
+</nav>
+
+<dialog id="dQR"><h3 style="font-size:24px;text-align:center">Mi código de socio</h3><p class="mut" style="text-align:center;margin:6px 0 12px">Mostralo en la caja para sumar o canjear.</p><div id="qrBig" style="display:grid;place-items:center"></div><p style="text-align:center;font:400 26px Anton,sans-serif;margin:12px 0 0" id="qrTel"></p><button class="btn alt" data-close>Cerrar</button></dialog>
+<dialog id="dCanje"><div id="canjeBody"></div></dialog>
+<dialog id="dBases"><h3 style="font-size:24px">Bases del Club Tomasito</h3><div id="basesTxt" style="font-size:17px"></div><button class="btn alt" data-close>Cerrar</button></dialog>
+<dialog id="dOlvide"><h3 style="font-size:24px">¿Te olvidaste el PIN?</h3><p>Escribinos por WhatsApp desde tu teléfono de socio y te habilitamos para elegir uno nuevo. Tus puntos no se pierden.</p><a class="btn" id="olvWa" href="#" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">Escribir por WhatsApp</a><button class="btn alt" data-close>Cerrar</button></dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script type="module">
+import { LISTO, auth, db, socioMail, socioPass, CONFIG_DEF, normTel, gasto12, nivelDe, pesos, pts, fechaCorta, esc, codigoCanje } from "./fb.js";
+import { signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { doc, getDoc, onSnapshot, collection, query, where, orderBy, limit, writeBatch, setDoc, updateDoc, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const $ = id => document.getElementById(id);
+let CFG = CONFIG_DEF, TEL = "", SOCIO = null, SALDO = null, PREMIOS = [], CANJES = [], unsub = [];
+
+document.querySelectorAll("dialog [data-close]").forEach(b => b.onclick = () => b.closest("dialog").close());
+const show = id => { ["cargando","vEntrada","vInicio","vTienda","vMovs","vNiveles"].forEach(v => $(v).hidden = v !== id); };
+
+// ---------- configuración y textos ----------
+async function cargarConfig(){
+  try { const s = await getDoc(doc(db, "config", "club")); if (s.exists()) CFG = { ...CONFIG_DEF, ...s.data() }; } catch(e) {}
+  $("heroLv").innerHTML = CFG.niveles.map(n => `<div style="background:${esc(n.color)}"><b>${esc(n.nombre)}</b>${esc(n.pct)}% en puntos</div>`).join("");
+  $("olvWa").href = "https://wa.me/" + CFG.whatsapp + "?text=" + encodeURIComponent("Hola! Soy socio del Club Tomasito y me olvidé el PIN. Mi teléfono es: ");
+  const ns = [...CFG.niveles].sort((a,b) => a.min - b.min);
+  $("basesTxt").innerHTML = `<ul style="padding-left:20px">
+    <li>Es gratis. Te registrás con tu teléfono y un PIN.</li>
+    <li>Suman las compras en los locales de Pizzería Tomasito, por la tienda online y por WhatsApp, cuando das tu teléfono al pedir o pagar. No suman los pedidos por PedidosYa ni Rappi.</li>
+    <li>Cada compra devuelve en puntos un porcentaje según tu nivel: ${ns.map(n => esc(n.nombre) + " " + esc(n.pct) + "%").join(", ")}. 1 punto equivale a $1 para canjear por los premios de la tienda.</li>
+    <li>Tu nivel se calcula con lo que compraste en los últimos 12 meses: ${ns.map(n => esc(n.nombre) + (n.min ? " desde " + pesos(n.min) : " al registrarte")).join(", ")}.</li>
+    <li>Los puntos vencen si pasan ${esc(CFG.vencMeses)} meses sin compras.</li>
+    <li>Al canjear se genera un código que vale ${esc(CFG.diasCanje)} días. Mostralo en la caja o decilo al pedir. Los puntos se descuentan cuando se entrega el premio.</li>
+    <li>Los puntos no se cambian por dinero ni se transfieren. Pizzería Tomasito puede modificar premios, niveles y estas bases avisando en esta página.</li></ul>`;
+}
+
+// ---------- entrada ----------
+const tab = reg => { $("tEntrar").setAttribute("aria-selected", !reg); $("tRegistro").setAttribute("aria-selected", reg); $("fEntrar").hidden = reg; $("fRegistro").hidden = !reg; };
+$("tEntrar").onclick = () => tab(false); $("tRegistro").onclick = () => tab(true);
+$("verBases").onclick = e => { e.preventDefault(); $("dBases").showModal(); };
+$("basesBtn").onclick = () => $("dBases").showModal();
+$("olvide").onclick = e => { e.preventDefault(); $("dOlvide").showModal(); };
+const msgErr = e => {
+  const c = (e && e.code) || "";
+  if (c.includes("wrong-password") || c.includes("invalid-credential") || c.includes("invalid-login")) return "El PIN no es correcto.";
+  if (c.includes("too-many-requests")) return "Demasiados intentos. Esperá unos minutos y probá de nuevo.";
+  if (c.includes("network")) return "Sin conexión. Revisá internet y probá de nuevo.";
+  return "No se pudo completar. Probá de nuevo en un rato.";
+};
+
+$("fEntrar").onsubmit = async e => {
+  e.preventDefault(); const b = e.submitter; $("eErr").textContent = "";
+  const tel = normTel($("eTel").value), pin = $("ePin").value.trim();
+  if (!tel) return $("eErr").textContent = "Revisá el teléfono: con característica, sin 0 ni 15 (ej. 291 4567890).";
+  if (!/^\d{4}$/.test(pin)) return $("eErr").textContent = "El PIN tiene 4 números.";
+  b.disabled = true;
+  try {
+    const t = await getDoc(doc(db, "telUid", tel));
+    if (!t.exists()) { $("eErr").textContent = "Ese teléfono todavía no es socio. Tocá “Hacerme socio”."; return; }
+    if (t.data().reset) { $("eErr").textContent = "Ya podés elegir un PIN nuevo: tocá “Hacerme socio” con tu mismo teléfono."; tab(true); $("rTel").value = $("eTel").value; return; }
+    await signInWithEmailAndPassword(auth, socioMail(tel, t.data().ver), socioPass(pin));
+  } catch(err) { $("eErr").textContent = msgErr(err); }
+  finally { b.disabled = false; }
+};
+
+$("fRegistro").onsubmit = async e => {
+  e.preventDefault(); const b = e.submitter; $("rErr").textContent = "";
+  const nom = $("rNom").value.trim().replace(/\s+/g, " "), tel = normTel($("rTel").value), pin = $("rPin").value.trim(), cum = $("rCum").value;
+  if (nom.length < 2) return $("rErr").textContent = "Escribí tu nombre.";
+  if (!tel) return $("rErr").textContent = "Revisá el teléfono: con característica, sin 0 ni 15 (ej. 291 4567890).";
+  if (!/^\d{4}$/.test(pin)) return $("rErr").textContent = "El PIN tiene que ser de 4 números.";
+  if (pin !== $("rPin2").value.trim()) return $("rErr").textContent = "Los dos PIN no coinciden.";
+  if (/^(\d)\1{3}$/.test(pin) || pin === "1234") return $("rErr").textContent = "Elegí un PIN menos fácil de adivinar.";
+  b.disabled = true;
+  try {
+    const t = await getDoc(doc(db, "telUid", tel));
+    if (t.exists() && !t.data().reset) { $("rErr").textContent = "Ese teléfono ya es socio. Entrá con tu PIN."; tab(false); $("eTel").value = $("rTel").value; return; }
+    const ver = t.exists() ? t.data().ver : 1;
+    let cred;
+    try { cred = await createUserWithEmailAndPassword(auth, socioMail(tel, ver), socioPass(pin)); }
+    catch(err) { if ((err.code || "").includes("email-already-in-use")) cred = await signInWithEmailAndPassword(auth, socioMail(tel, ver), socioPass(pin)); else throw err; }
+    const bt = writeBatch(db);
+    bt.set(doc(db, "telUid", tel), { uid: cred.user.uid, ver, creado: serverTimestamp() });
+    bt.set(doc(db, "socios", tel), { nombre: nom, cumple: cum || "", uid: cred.user.uid, creado: serverTimestamp() });
+    await bt.commit();
+    entrar(tel);
+  } catch(err) { console.error(err); $("rErr").textContent = msgErr(err); }
+  finally { b.disabled = false; }
+};
+$("salir").onclick = () => signOut(auth);
+
+// ---------- datos del socio ----------
+onAuthStateChanged(auth, u => {
+  unsub.forEach(f => f()); unsub = [];
+  if (!u) { TEL = ""; $("salir").hidden = true; $("nav").hidden = true; show("vEntrada"); return; }
+  const tel = (u.email || "").split(".")[0];
+  entrar(tel);
+});
+
+function entrar(tel){
+  if (TEL === tel && unsub.length) return;
+  unsub.forEach(f => f()); unsub = []; TEL = tel;
+  $("salir").hidden = false; $("nav").hidden = false; irA("vInicio");
+  const fail = e => console.warn(e);
+  unsub.push(onSnapshot(doc(db, "socios", tel), s => { SOCIO = s.exists() ? s.data() : null; pintar(); }, fail));
+  unsub.push(onSnapshot(doc(db, "saldos", tel), s => { SALDO = s.exists() ? s.data() : null; pintar(); }, fail));
+  unsub.push(onSnapshot(query(collection(db, "saldos", tel, "movs"), orderBy("fecha", "desc"), limit(50)), s => pintarMovs(s.docs.map(d => d.data())), fail));
+  unsub.push(onSnapshot(query(collection(db, "canjes"), where("tel", "==", tel)), s => { CANJES = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => (b.creado?.seconds||0) - (a.creado?.seconds||0)); pintar(); pintarCanjes(); }, fail));
+  unsub.push(onSnapshot(query(collection(db, "premios"), where("activo", "==", true)), s => { PREMIOS = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => (a.puntos - b.puntos)); pintarTienda(); }, fail));
+}
+
+const pendientes = () => CANJES.filter(c => c.estado === "pendiente" && (!c.vence || c.vence.toMillis() > Date.now()));
+const disponibles = () => Math.max(0, Math.round((SALDO?.puntos || 0) - pendientes().reduce((t,c) => t + c.puntos, 0)));
+const miNivel = () => nivelDe(CFG, gasto12(SALDO?.gastoMes));
+
+let qrHecho = "";
+function pintar(){
+  const nm = SOCIO?.nombre || SALDO?.nombre || "Socio";
+  const { nivel, siguiente, falta } = miNivel(), g = gasto12(SALDO?.gastoMes);
+  document.documentElement.style.setProperty("--lv", nivel.color);
+  $("sLv").textContent = "Socio " + nivel.nombre; $("sNom").textContent = nm;
+  const disp = disponibles(); $("sPts").textContent = pts(disp); $("tDisp").textContent = pts(disp);
+  $("sEq").textContent = "Equivalen a " + pesos(disp) + " en premios";
+  $("nTxt").textContent = "Nivel " + nivel.nombre; $("nPct").textContent = nivel.pct + "% en puntos";
+  if (siguiente) { $("nBar").style.width = Math.min(100, (g - nivel.min) / (siguiente.min - nivel.min) * 100) + "%"; $("nSub").textContent = "Te faltan " + pesos(falta) + " en compras para llegar a " + siguiente.nombre + " (" + siguiente.pct + "%)."; }
+  else { $("nBar").style.width = "100%"; $("nSub").textContent = "¡Estás en el nivel más alto! Compraste " + pesos(g) + " en los últimos 12 meses."; }
+  if (SALDO?.ultimaCompra) { const v = SALDO.ultimaCompra.toDate(); v.setMonth(v.getMonth() + (CFG.vencMeses || 12)); $("venc").textContent = "Tu última compra fue el " + fechaCorta(SALDO.ultimaCompra) + ". Tus puntos se mantienen si volvés a comprar antes del " + fechaCorta(v) + "."; } else $("venc").textContent = "";
+  const p = pendientes(); $("cPend").hidden = !p.length;
+  $("pendList").innerHTML = p.map(c => `<li><span><b>${esc(c.premioNombre)}</b><br><span class="mut">Vence ${fechaCorta(c.vence)}</span></span><span style="font:400 22px Anton,sans-serif;letter-spacing:.08em">${esc(c.id)}</span></li>`).join("");
+  if (qrHecho !== TEL && window.QRCode) { qrHecho = TEL; $("qrMini").innerHTML = ""; new QRCode($("qrMini"), { text: "TOMASITO:" + TEL, width: 128, height: 128, correctLevel: QRCode.CorrectLevel.M }); }
+  pintarTienda();
+}
+$("qrBtn").onclick = () => { $("qrBig").innerHTML = ""; new QRCode($("qrBig"), { text: "TOMASITO:" + TEL, width: 220, height: 220, correctLevel: QRCode.CorrectLevel.M }); $("qrTel").textContent = TEL.replace(/(\d{3})(\d{3})(\d{4})/, "$1 $2-$3"); $("dQR").showModal(); };
+
+const TIPOS = { compra: "Compra", canje: "Canje", ajuste: "Ajuste", regalo: "Regalo", vencimiento: "Vencimiento" };
+function pintarMovs(ms){
+  $("sinMovs").hidden = !!ms.length;
+  $("movs").innerHTML = ms.map(m => `<li><span><b>${esc(TIPOS[m.tipo] || m.tipo)}</b>${m.local ? " · " + esc(m.local) : ""}<br><span class="mut">${fechaCorta(m.fecha)}${m.monto ? " · " + pesos(m.monto) : ""}${m.detalle ? " · " + esc(m.detalle) : ""}</span></span><span class="${m.puntos >= 0 ? "plus" : "minus"}">${m.puntos >= 0 ? "+" : ""}${pts(m.puntos)}</span></li>`).join("");
+}
+const EST = { pendiente: "Para retirar", entregado: "Entregado", cancelado: "Cancelado" };
+function pintarCanjes(){
+  $("sinCanjes").hidden = !!CANJES.length;
+  $("canjesList").innerHTML = CANJES.map(c => { const venc = c.estado === "pendiente" && c.vence && c.vence.toMillis() < Date.now(); return `<li><span><b>${esc(c.premioNombre)}</b><br><span class="mut">${fechaCorta(c.creado)} · ${venc ? "Vencido" : esc(EST[c.estado] || c.estado)} · código ${esc(c.id)}</span></span><span>${pts(c.puntos)} pts</span></li>`; }).join("");
+}
+
+function pintarTienda(){
+  const disp = disponibles(), { nivel } = miNivel(), orden = Object.fromEntries(CFG.niveles.map((n,i) => [n.id, i]));
+  $("sinPremios").hidden = !!PREMIOS.length;
+  $("premios").innerHTML = PREMIOS.map(p => {
+    const lvOk = !p.nivelMin || (orden[nivel.id] ?? 0) >= (orden[p.nivelMin] ?? 0), ok = lvOk && disp >= p.puntos;
+    const nv = CFG.niveles.find(n => n.id === p.nivelMin);
+    return `<div class="pr${ok ? "" : " no"}" data-id="${esc(p.id)}" role="button" tabindex="0"><div class="em">${esc(p.emoji || "🎁")}</div><b>${esc(p.nombre)}</b>${p.desc ? `<span class="mut" style="font-size:15px">${esc(p.desc)}</span>` : ""}${nv && nv.min ? `<span class="tag" style="background:${esc(nv.color)}">${nv.min >= Math.max(...CFG.niveles.map(n => n.min)) ? "Solo" : "Desde"} ${esc(nv.nombre)}</span>` : ""}<span class="c">${pts(p.puntos)} pts</span>${!lvOk ? "" : disp >= p.puntos ? "" : `<span class="mut" style="font-size:15px">Te faltan ${pts(p.puntos - disp)}</span>`}</div>`;
+  }).join("");
+  $("premios").querySelectorAll(".pr").forEach(el => { el.onclick = () => pedirCanje(el.dataset.id); el.onkeydown = e => { if (e.key === "Enter") pedirCanje(el.dataset.id); }; });
+}
+
+function pedirCanje(id){
+  const p = PREMIOS.find(x => x.id === id); if (!p) return;
+  const disp = disponibles(), { nivel } = miNivel(), orden = Object.fromEntries(CFG.niveles.map((n,i) => [n.id, i]));
+  const nv = CFG.niveles.find(n => n.id === p.nivelMin);
+  const body = $("canjeBody");
+  if (p.nivelMin && (orden[nivel.id] ?? 0) < (orden[p.nivelMin] ?? 0)) {
+    body.innerHTML = `<div style="text-align:center;font-size:56px">${esc(p.emoji || "🎁")}</div><h3 style="font-size:24px;text-align:center">${esc(p.nombre)}</h3><p style="text-align:center">Este premio es exclusivo para socios <b>${esc(nv.nombre)}</b>. Mirá en Niveles cuánto te falta.</p><button class="btn alt" data-close>Volver</button>`;
+  } else if (disp < p.puntos) {
+    body.innerHTML = `<div style="text-align:center;font-size:56px">${esc(p.emoji || "🎁")}</div><h3 style="font-size:24px;text-align:center">${esc(p.nombre)}</h3><p style="text-align:center">Cuesta <b>${pts(p.puntos)} puntos</b> y tenés ${pts(disp)}. Te faltan <b>${pts(p.puntos - disp)}</b>, unos ${pesos(Math.ceil((p.puntos - disp) / (nivel.pct / 100)))} en compras.</p><button class="btn alt" data-close>Volver</button>`;
+  } else {
+    body.innerHTML = `<div style="text-align:center;font-size:56px">${esc(p.emoji || "🎁")}</div><h3 style="font-size:24px;text-align:center">¿Canjear ${esc(p.nombre)}?</h3><p style="text-align:center">Usás <b>${pts(p.puntos)} puntos</b> y te quedan ${pts(disp - p.puntos)}. Te damos un código para mostrar en la caja o decir al pedir. Vale ${esc(CFG.diasCanje)} días.</p><p class="err" id="cjErr"></p><button class="btn" id="cjOk">Sí, canjear</button><button class="btn alt" data-close>Ahora no</button>`;
+    $("cjOk").onclick = async () => {
+      $("cjOk").disabled = true;
+      try {
+        let code = codigoCanje();
+        for (let i = 0; i < 3; i++) { const ex = await getDoc(doc(db, "canjes", code)).catch(() => null); if (!ex || !ex.exists()) break; code = codigoCanje(); }
+        const vence = new Date(); vence.setDate(vence.getDate() + (CFG.diasCanje || 7)); vence.setHours(23, 59, 0, 0);
+        await setDoc(doc(db, "canjes", code), { tel: TEL, nombre: SOCIO?.nombre || "", premioId: p.id, premioNombre: p.nombre, puntos: p.puntos, estado: "pendiente", creado: serverTimestamp(), vence: Timestamp.fromDate(vence) });
+        body.innerHTML = `<h3 style="font-size:24px;text-align:center">¡Listo! 🎉</h3><p style="text-align:center">Tu código para <b>${esc(p.nombre)}</b>:</p><div class="code">${esc(code)}</div><p style="text-align:center">Mostralo en la caja o decilo al pedir por WhatsApp. Vale hasta el ${fechaCorta(vence)}. Lo tenés guardado en Inicio.</p><button class="btn" data-close>Entendido</button>`;
+        body.querySelectorAll("[data-close]").forEach(b => b.onclick = () => $("dCanje").close());
+      } catch(err) { console.error(err); $("cjErr").textContent = "No se pudo canjear. Probá de nuevo."; $("cjOk").disabled = false; }
+    };
+  }
+  body.querySelectorAll("[data-close]").forEach(b => b.onclick = () => $("dCanje").close());
+  $("dCanje").showModal();
+}
+
+function pintarNiveles(){
+  const { nivel } = miNivel(), g = gasto12(SALDO?.gastoMes);
+  $("lvList").innerHTML = [...CFG.niveles].sort((a,b) => a.min - b.min).map(n => `<div class="lvcard" style="background:${esc(n.color)}${n.id === nivel.id ? ";outline:4px solid var(--ink);outline-offset:2px" : ""}"><div class="row"><h3 style="font-size:26px">${esc(n.nombre)}</h3><span>${n.id === nivel.id ? "Tu nivel" : n.min ? "desde " + pesos(n.min) : "al registrarte"}</span></div><ul>${(n.beneficios || []).map(b => `<li>${esc(b)}</li>`).join("")}</ul></div>`).join("") + `<p class="mut">En los últimos 12 meses compraste ${pesos(g)}.</p>`;
+}
+
+function irA(v){ show(v); document.querySelectorAll("nav.bt button").forEach(b => b.setAttribute("aria-current", b.dataset.v === v ? "page" : "false")); if (v === "vNiveles") pintarNiveles(); window.scrollTo(0, 0); }
+document.querySelectorAll("nav.bt button").forEach(b => b.onclick = () => irA(b.dataset.v));
+
+if (LISTO) cargarConfig(); else { show("vEntrada"); $("fEntrar").innerHTML = $("fRegistro").innerHTML = "<p style=\"text-align:center\"><b>El Club abre muy pronto.</b><br>Mientras tanto, seguí diciendo tu teléfono al pedir: tus compras ya van a sumar.</p>"; }
+</script>
+</body>
+</html>

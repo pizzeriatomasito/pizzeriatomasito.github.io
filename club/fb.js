@@ -1,0 +1,73 @@
+// Club Tomasito: conexión con Firebase y reglas compartidas por la página del cliente y la del admin.
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+// Configuración web del proyecto de Firebase (no es secreta: la seguridad está en las reglas de Firestore).
+export const FB_CONFIG = {
+  apiKey: "PEGAR_API_KEY",
+  authDomain: "PEGAR.firebaseapp.com",
+  projectId: "PEGAR",
+  storageBucket: "PEGAR.appspot.com",
+  messagingSenderId: "PEGAR",
+  appId: "PEGAR"
+};
+
+export const LISTO = !FB_CONFIG.apiKey.startsWith("PEGAR");
+export const app = initializeApp(FB_CONFIG);
+export const auth = getAuth(app);
+export const db = getFirestore(app);
+
+// Los socios entran con teléfono + PIN. Por dentro, Firebase usa una cuenta con este mail interno.
+export const MAIL_DOM = "socios.tomasito.app";
+export const socioMail = (tel, ver) => tel + "." + (ver || 1) + "@" + MAIL_DOM;
+export const socioPass = pin => "tmst-" + pin + "-club";
+
+// Niveles por defecto (el admin los puede cambiar en config/club).
+export const CONFIG_DEF = {
+  niveles: [
+    { id: "bronce", nombre: "Bronce", min: 0, pct: 5, color: "#b5743a", beneficios: ["5% de tus compras vuelve en puntos"] },
+    { id: "plata", nombre: "Plata", min: 150000, pct: 6, color: "#8d99a6", beneficios: ["6% de tus compras vuelve en puntos"] },
+    { id: "oro", nombre: "Oro", min: 400000, pct: 8, color: "#d4a017", beneficios: ["8% de tus compras vuelve en puntos", "Regalo en tu cumpleaños", "Premios exclusivos"] }
+  ],
+  vencMeses: 12,
+  diasCanje: 7,
+  whatsapp: "5492915111243"
+};
+
+// Teléfono: deja solo números y lo pasa a 10 dígitos de Argentina (ej. 2914567890).
+export function normTel(s) {
+  let d = String(s || "").replace(/\D/g, "");
+  if (d.startsWith("549")) d = d.slice(3); else if (d.startsWith("54")) d = d.slice(2);
+  if (d.startsWith("0")) d = d.slice(1);
+  if (d.length === 12 && d.startsWith("291") && d.slice(3, 5) === "15") d = "291" + d.slice(5);
+  if (d.length === 9 && d.startsWith("15")) d = "291" + d.slice(2);
+  if (d.length === 7) d = "291" + d;
+  return d.length === 10 ? d : "";
+}
+// Busca un teléfono escrito dentro de un texto, como "ANDREA 2914567890" o "Juan 15-456-7890".
+export function telEnTexto(s) {
+  const m = String(s || "").match(/(?:\+?54\s*9?\s*)?(?:0?291|15)?[\s\-./]*\d[\d\s\-./]{5,13}\d/g);
+  if (!m) return "";
+  for (const x of m) { const t = normTel(x); if (t) return t; }
+  return "";
+}
+
+export const mesKey = d => { const x = new Date(d); return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0"); };
+// Gasto de los últimos 12 meses (incluye el mes actual) a partir de gastoMes {"2026-12": 45000, ...}.
+export function gasto12(gastoMes, hoy) {
+  const h = hoy ? new Date(hoy) : new Date(); let t = 0;
+  for (let i = 0; i < 12; i++) { const d = new Date(h.getFullYear(), h.getMonth() - i, 1); t += (gastoMes || {})[mesKey(d)] || 0; }
+  return t;
+}
+export function nivelDe(cfg, gasto) {
+  const ns = [...cfg.niveles].sort((a, b) => a.min - b.min); let n = ns[0];
+  for (const x of ns) if (gasto >= x.min) n = x;
+  const sig = ns.find(x => x.min > gasto) || null;
+  return { nivel: n, siguiente: sig, falta: sig ? sig.min - gasto : 0 };
+}
+export const pesos = n => "$" + Math.round(n || 0).toLocaleString("es-AR");
+export const pts = n => Math.round(n || 0).toLocaleString("es-AR");
+export const fechaCorta = ts => { const d = ts && ts.toDate ? ts.toDate() : new Date(ts); return isNaN(d) ? "" : d.toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit", year: "2-digit" }); };
+export const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+export function codigoCanje() { const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let s = ""; const r = crypto.getRandomValues(new Uint32Array(6)); for (const v of r) s += A[v % A.length]; return s; }
