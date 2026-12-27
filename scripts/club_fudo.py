@@ -150,6 +150,9 @@ def sumar_meses(d, k):
     return d.replace(year=y, month=m, day=min(d.day, calendar.monthrange(y, m)[1]))
 
 
+INICIO_DEF = "2027-01-01"   # los puntos automáticos empiezan a contar desde acá
+
+
 def main():
     sa = os.environ.get("FIREBASE_SA", "").strip()
     if not sa:
@@ -167,8 +170,16 @@ def main():
     est_ref = db.document("config/syncFudo")
     est = est_ref.get().to_dict() if est_ref.get().exists else {}
     ahora = datetime.now(timezone.utc)
-    # Primera vez: arranca desde ahora (no carga el historial). Después, repasa desde la última corrida con margen.
-    desde = (est.get("hasta") or ahora) - timedelta(hours=3)
+    # Fecha de arranque: config/club.autoDesde ("AAAA-MM-DD", hora de Argentina) o INICIO_DEF.
+    try:
+        inicio = datetime.fromisoformat(str(cfg.get("autoDesde") or INICIO_DEF) + "T00:00:00-03:00")
+    except ValueError:
+        inicio = datetime.fromisoformat(INICIO_DEF + "T00:00:00-03:00")
+    if ahora < inicio:
+        est_ref.set({"ultima": ahora, "pausaHasta": inicio}, merge=True)
+        print(f"En pausa: los puntos automáticos arrancan el {inicio.strftime('%d/%m/%Y')}."); return
+    # Repasa desde la última corrida con margen, pero nunca antes de la fecha de arranque.
+    desde = max((est.get("hasta") or ahora) - timedelta(hours=3), inicio)
     tok = req("https://auth.fu.do/api", {"apiKey": os.environ["FUDO_API_KEY"].strip(), "apiSecret": os.environ["FUDO_API_SECRET"].strip()})["token"]
     ventas, inc = ventas_desde(tok, desde)
     sumadas = sin_id = salteadas = 0
@@ -197,7 +208,7 @@ def main():
         if r:
             sumadas += 1
             print(f"{vid}: +{r} pts")
-    est_ref.set({"hasta": ahora, "ultima": ahora, "vistas": len(ventas), "sumadas": sumadas, "sinIdentificar": sin_id, "excluidas": salteadas}, merge=True)
+    est_ref.set({"hasta": ahora, "ultima": ahora, "vistas": len(ventas), "sumadas": sumadas, "sinIdentificar": sin_id, "excluidas": salteadas, "pausaHasta": None}, merge=True)
     print(f"Ventas revisadas: {len(ventas)} · sumaron: {sumadas} · sin teléfono ni DNI: {sin_id} · excluidas: {salteadas}")
 
 
