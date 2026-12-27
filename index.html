@@ -262,16 +262,17 @@ footer small{display:block;font-size:14px;margin-top:10px;opacity:.7}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 var L0=[
- {n:"Washington 486",z:"Villa Mitre",wa:"5492915111243",tel:"291 511 1243",fudo:"https://menu.fu.do/pizzer%C3%ADatomasito",rp:"https://www.rappi.com.ar/restaurantes/271762-pizzeria-tomasito-patagonia",py:"https://www.pedidosya.com.ar/restaurantes/bahia-blanca/pizzeria-tomasito-villa-mitre-6ddcd890-b189-4ae1-89aa-b2f4a9d9bc54-menu",h:[[690,840],[1200,1440]],ht:"Mediodía 11:30 a 14:00 · Noche 20:00 a 00:00",color:"#cf0a2c",
+ {n:"Washington 486",z:"Villa Mitre",wa:"5492915111243",tel:"291 511 1243",fudo:"https://menu.fu.do/pizzer%C3%ADatomasito",rp:"https://www.rappi.com.ar/restaurantes/271762-pizzeria-tomasito-patagonia",py:"https://www.pedidosya.com.ar/restaurantes/bahia-blanca/pizzeria-tomasito-villa-mitre-6ddcd890-b189-4ae1-89aa-b2f4a9d9bc54-menu",h:[[690,840],[1200,1440]],hd:{0:[[1200,1440]]},ht:"Mediodía 11:30 a 14:00 (martes a sábado) · Noche 20:00 a 00:00",color:"#cf0a2c",
   zona:[[-38.698773,-62.2663485],[-38.7013663,-62.2715479],[-38.703504,-62.2699302],[-38.7183922,-62.2890185],[-38.7413495,-62.2592788],[-38.737961,-62.254979],[-38.7465845,-62.2431344],[-38.7440978,-62.2398642],[-38.7457467,-62.2376815],[-38.743579,-62.2350793],[-38.747737,-62.2276779],[-38.7358436,-62.2129261],[-38.7308105,-62.2150789],[-38.7253302,-62.2222466],[-38.7218448,-62.2265771],[-38.7198047,-62.2240281],[-38.7182031,-62.2259177],[-38.7140755,-62.2217481],[-38.7154793,-62.2239652],[-38.7122626,-62.2272286],[-38.7138152,-62.2310949],[-38.7126209,-62.2370116],[-38.7111408,-62.2399754],[-38.7035721,-62.2506254],[-38.7061273,-62.2532973],[-38.7087666,-62.257171],[-38.7070409,-62.2580349],[-38.705707,-62.2611695],[-38.7041241,-62.262188],[-38.7030369,-62.2638501],[-38.6988736,-62.2664142],[-38.698773,-62.2663485]]},
  {n:"14 de Julio 4201",z:"Patagonia",wa:"5492914272721",tel:"291 427 2721",fudo:"https://menu.fu.do/pizzeriatomasitopatagonia",rp:"https://www.rappi.com.ar/restaurantes/213853-pizzeria-tomasito-patagonia",py:"https://www.pedidosya.com.ar/restaurantes/bahia-blanca/pizzeria-tomasito-patagonia-ab04d17a-a302-4778-9458-06d48a2825e3-menu",h:[[1200,1440]],ht:"Solo noche: 20:00 a 00:00",color:"#1f6fd1",
   zona:[]}
 ];
 function now(){var p=new Intl.DateTimeFormat("en-US",{timeZone:"America/Argentina/Buenos_Aires",weekday:"short",hour:"numeric",minute:"numeric",hourCycle:"h23"}).formatToParts(new Date()),o={};p.forEach(function(x){o[x.type]=x.value});return{d:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].indexOf(o.weekday),m:+o.hour*60+ +o.minute}}
 function fm(m){return String(Math.floor(m/60)%24).padStart(2,"0")+":"+String(m%60).padStart(2,"0")}
-function st(l){var t=now(),i,w;if(t.d!==1){for(i=0;i<l.h.length;i++){w=l.h[i];if(t.m>=w[0]&&t.m<w[1])return{o:1,t:"Abierto ahora"}}
-for(i=0;i<l.h.length;i++){if(t.m<l.h[i][0])return{o:0,t:"Cerrado · abre hoy a las "+fm(l.h[i][0])}}}
-var d=(t.d+1)%7;if(d===1)return{o:0,t:"Cerrado · abre el martes a las "+fm(l.h[0][0])};return{o:0,t:"Cerrado · abre mañana a las "+fm(l.h[0][0])}}
+function hd(l,d){return(l.hd&&l.hd[d])||l.h}
+function st(l){var t=now(),i,w,h=hd(l,t.d);if(t.d!==1){for(i=0;i<h.length;i++){w=h[i];if(t.m>=w[0]&&t.m<w[1])return{o:1,t:"Abierto ahora"}}
+for(i=0;i<h.length;i++){if(t.m<h[i][0])return{o:0,t:"Cerrado · abre hoy a las "+fm(h[i][0])}}}
+var d=(t.d+1)%7;if(d===1)return{o:0,t:"Cerrado · abre el martes a las "+fm(hd(l,2)[0][0])};return{o:0,t:"Cerrado · abre mañana a las "+fm(hd(l,d)[0][0])}}
 function botones(l){return '<a class="btn" href="'+l.fudo+'">Pedir</a>'+(l.py?'<a class="btn alt" href="'+l.py+'">PedidosYa</a>':'')+(l.rp?'<a class="btn alt" href="'+l.rp+'">Rappi</a>':'')+'<a class="btn alt" href="https://wa.me/'+l.wa+'">WhatsApp</a>'}
 var lh="",hs="",MQ=["Washington+486","14+de+Julio+4201"];
 L0.forEach(function(l,k){var s=st(l);hs+='<span class="pill'+(s.o?' on':'')+'">'+l.n.split(" ")[0]+" "+l.n.split(" ")[1]+": "+s.t+"</span>";
