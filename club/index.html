@@ -93,7 +93,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
   <!-- ===== Entrada ===== -->
   <section id="vEntrada" hidden>
     <div class="hero-lv" id="heroLv"></div>
-    <p>Sumás <b>puntos</b> con cada compra en el local, por la tienda online o por WhatsApp. <b>1 punto = $1</b> para canjear por pizzas, bebidas y más.</p>
+    <p style="font-size:21px">Comés hoy y <b>ya sumás para la próxima</b>. Decí tu teléfono o DNI al pagar y canjeá tus puntos por <b>helado, cerveza o pizza</b>. Es gratis y te anotás en 30 segundos.</p>
     <div class="tabs2" role="tablist">
       <button role="tab" id="tEntrar" aria-selected="true">Ya soy socio</button>
       <button role="tab" id="tRegistro" aria-selected="false">Hacerme socio</button>
@@ -147,7 +147,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
       <div class="mut" id="nSub"></div>
     </div>
     <div class="card" id="cPlusAd" hidden style="background:var(--red);color:#fff">
-      <h3 style="font-size:22px">★ Pasate a Plus</h3>
+      <h3 style="font-size:22px">★ ¿Pizza gratis más seguido? Pasate a Plus</h3>
       <p style="margin:6px 0 0" id="plusAdTxt"></p>
       <button class="btn" style="background:#fff;color:var(--red)" id="plusAdBtn">Ver Plus</button>
     </div>
@@ -215,7 +215,8 @@ const show = id => { ["cargando","vEntrada","vInicio","vTienda","vMovs","vNivele
 // ---------- configuración y textos ----------
 async function cargarConfig(){
   try { const s = await getDoc(doc(db, "config", "club")); if (s.exists()) CFG = { ...CONFIG_DEF, ...s.data() }; CFG.plus = { ...CONFIG_DEF.plus, ...(CFG.plus || {}) }; } catch(e) {}
-  $("heroLv").innerHTML = CFG.niveles.map(n => `<div style="background:${esc(n.color)}"><b>${esc(n.nombre)}</b>${esc(n.pct)}% en puntos</div>`).join("");
+  const lemas = ["Desde el primer pedido", "Sumás más rápido", "Sumás a full + regalo de cumple"];
+  $("heroLv").innerHTML = [...CFG.niveles].sort((a,b) => a.min - b.min).map((n, i) => `<div style="background:${esc(n.color)}"><b>${esc(n.nombre)}</b>${esc(lemas[i] || "")}</div>`).join("");
   $("olvWa").href = "https://wa.me/" + CFG.whatsapp + "?text=" + encodeURIComponent("Hola! Soy socio del Club Tomasito y me olvidé el PIN. Mi teléfono es: ");
   const ns = [...CFG.niveles].sort((a,b) => a.min - b.min);
   $("basesTxt").innerHTML = `<ul style="padding-left:20px">
@@ -341,12 +342,12 @@ function pintar(){
   $("cPlusAd").hidden = plus;
   const disp = disponibles(); $("sPts").textContent = pts(disp); $("tDisp").textContent = pts(disp);
   $("sEq").textContent = "Equivalen a " + pesos(disp) + " en premios";
-  $("nTxt").textContent = "Nivel " + nivel.nombre; $("nPct").textContent = nivel.pct + "% en puntos";
-  if (siguiente) { $("nBar").style.width = Math.min(100, (g - nivel.min) / (siguiente.min - nivel.min) * 100) + "%"; $("nSub").textContent = "Te faltan " + pesos(falta) + " en compras para llegar a " + siguiente.nombre + " (" + siguiente.pct + "%)."; }
+  $("nTxt").textContent = "Nivel " + nivel.nombre; $("nPct").textContent = "cada $1.000 = " + pts(10 * nivel.pct * (esPlus(SALDO) ? (CFG.plus?.mult || 2) : 1)) + " pts";
+  if (siguiente) { $("nBar").style.width = Math.min(100, (g - nivel.min) / (siguiente.min - nivel.min) * 100) + "%"; $("nSub").textContent = "Te faltan " + pesos(falta) + " en compras para subir a " + siguiente.nombre + " y sumar más rápido."; }
   else { $("nBar").style.width = "100%"; $("nSub").textContent = "¡Estás en el nivel más alto! Compraste " + pesos(g) + " en los últimos 12 meses."; }
   if (SALDO?.ultimaCompra) { const v = SALDO.ultimaCompra.toDate(); v.setMonth(v.getMonth() + (CFG.vencMeses || 12)); $("venc").textContent = "Tu última compra fue el " + fechaCorta(SALDO.ultimaCompra) + ". Tus puntos se mantienen si volvés a comprar antes del " + fechaCorta(v) + "."; } else $("venc").textContent = "";
   $("cDni").hidden = !SOCIO || !!SOCIO.dni;
-  { const P = CFG.plus || CONFIG_DEF.plus; $("plusAdTxt").textContent = "Por " + pesos(P.precio) + " al mes: " + (P.beneficios || []).join(" · ") + "."; }
+  { const P = CFG.plus || CONFIG_DEF.plus; $("plusAdTxt").textContent = "Sumás el doble en cada pedido y canjeás la pizza entera sin poner un peso. Todo por " + pesos(P.precio) + " al mes."; }
   const pd = SALDO_DNI?.puntos || 0; $("sPendDni").hidden = !pd; $("sPendDni").textContent = "+" + pts(pd) + " puntos de compras con tu DNI, por acreditar";
   const p = pendientes(); $("cPend").hidden = !p.length;
   $("pendList").innerHTML = p.map(c => `<li><span><b>${esc(c.premioNombre)}</b><br><span class="mut">Vence ${fechaCorta(c.vence)}${c.pagar ? " · pagás " + pesos(c.pagar) : ""}</span></span><span style="font:400 22px Anton,sans-serif;letter-spacing:.08em">${esc(c.id)}</span></li>`).join("");
@@ -409,7 +410,7 @@ function pintarNiveles(){
   const { nivel } = miNivel(), g = gasto12(SALDO?.gastoMes);
   const P = CFG.plus || CONFIG_DEF.plus, plus = esPlus(SALDO);
   const plusHtml = `<div class="lvcard" style="background:linear-gradient(135deg,${esc(P.color)},#7a0016)"><div class="row"><h3 style="font-size:26px">★ ${esc(P.nombre)}</h3><span>${plus ? "Activo hasta " + fechaCorta(SALDO.plusHasta) : pesos(P.precio) + " / mes"}</span></div><ul>${(P.beneficios || []).map(b => `<li>${esc(b)}</li>`).join("")}</ul>${plus ? "" : `<a class="btn" style="background:#fff;color:${esc(P.color)};text-align:center;text-decoration:none" target="_blank" rel="noopener" href="${esc(plusLink())}">Suscribirme</a>`}</div>`;
-  $("lvList").innerHTML = plusHtml + [...CFG.niveles].sort((a,b) => a.min - b.min).map(n => `<div class="lvcard" style="background:${esc(n.color)}${n.id === nivel.id ? ";outline:4px solid var(--ink);outline-offset:2px" : ""}"><div class="row"><h3 style="font-size:26px">${esc(n.nombre)}</h3><span>${n.id === nivel.id ? "Tu nivel" : n.min ? "desde " + pesos(n.min) : "al registrarte"}</span></div><ul>${(n.beneficios || []).map(b => `<li>${esc(b)}</li>`).join("")}</ul></div>`).join("") + `<p class="mut">En los últimos 12 meses compraste ${pesos(g)}.</p>`;
+  $("lvList").innerHTML = plusHtml + [...CFG.niveles].sort((a,b) => a.min - b.min).map(n => `<div class="lvcard" style="background:${esc(n.color)}${n.id === nivel.id ? ";outline:4px solid var(--ink);outline-offset:2px" : ""}"><div class="row"><h3 style="font-size:26px">${esc(n.nombre)}</h3><span>${n.id === nivel.id ? "Tu nivel" : n.min ? "desde " + pesos(n.min) : "al registrarte"}</span></div><ul><li>Cada $1.000 de compra = ${pts(10 * n.pct)} puntos</li>${(n.beneficios || []).filter(b => !/%/.test(b)).map(b => `<li>${esc(b)}</li>`).join("")}</ul></div>`).join("") + `<p class="mut">En los últimos 12 meses compraste ${pesos(g)}.</p>`;
 }
 
 const plusLink = () => { const P = CFG.plus || CONFIG_DEF.plus; return /^https:\/\//.test(P.link || "") ? P.link : "https://wa.me/" + CFG.whatsapp + "?text=" + encodeURIComponent("Hola! Quiero suscribirme a " + P.nombre + ". Mi teléfono de socio es " + TEL); };
