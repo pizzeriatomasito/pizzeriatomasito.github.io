@@ -44,7 +44,8 @@ service cloud.firestore {
     match /socios/{tel} {
       allow read: if isAdmin() || ownsTel(tel);
       allow create, update: if signed()
-        && request.resource.data.keys().hasOnly(['nombre', 'cumple', 'dni', 'uid', 'creado'])
+        && request.resource.data.keys().hasOnly(['nombre', 'cumple', 'dni', 'uid', 'creado', 'ref'])
+        && (request.resource.data.get('ref', '') is string && request.resource.data.get('ref', '').size() <= 10)
         && request.resource.data.uid == request.auth.uid
         && ownsTelAfter(tel)
         && (request.resource.data.get('dni', '') == '' || getAfter(/databases/$(database)/documents/dni/$(request.resource.data.dni)).data.tel == tel)

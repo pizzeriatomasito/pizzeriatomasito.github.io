@@ -73,6 +73,7 @@ td.n,th.n{text-align:right}
   <button data-t="tVentas">Cargar ventas</button>
   <button data-t="tPremios">Premios</button>
   <button data-t="tSocios">Socios</button>
+  <button data-t="tAvisos">Avisos</button>
   <button data-t="tAjustes">Ajustes</button>
 </nav>
 <main>
@@ -152,6 +153,14 @@ td.n,th.n{text-align:right}
   <div class="card"><div class="row"><h3 style="flex:2">Clientes</h3><input id="sFiltro" placeholder="Filtrar"></div><div class="scroll" id="sTabla" style="margin-top:8px"></div></div>
 </section>
 
+<!-- AVISOS -->
+<section id="tAvisos" hidden>
+  <p class="mut small" style="margin:0 0 12px">Tocá “WhatsApp” y se abre el chat con el mensaje listo para mandar. Lo que ya mandaste queda marcado por hoy.</p>
+  <div class="card"><h3>🎂 Cumpleaños de los próximos 7 días</h3><div id="avCumple" style="margin-top:8px"></div></div>
+  <div class="card"><h3>⏳ Puntos por vencer (próximos 30 días)</h3><div id="avVence" style="margin-top:8px"></div></div>
+  <div class="card"><h3>😴 Hace más de 60 días que no vienen</h3><div id="avInact" style="margin-top:8px"></div></div>
+</section>
+
 <!-- AJUSTES -->
 <section id="tAjustes" hidden>
   <div class="card">
@@ -159,6 +168,10 @@ td.n,th.n{text-align:right}
     <p class="mut small" style="margin:6px 0">El nivel sale de lo comprado en los últimos 12 meses. El % es lo que vuelve en puntos.</p>
     <div id="aNiveles"></div>
     <div class="row"><div><label for="aVenc">Los puntos vencen tras (meses sin compras)</label><input id="aVenc" inputmode="numeric"></div><div><label for="aDias">Días de validez de un canje</label><input id="aDias" inputmode="numeric"></div><div><label for="aWa">WhatsApp del local</label><input id="aWa" inputmode="tel"></div></div>
+    <h3 style="margin-top:18px">Promos por día</h3>
+    <p class="mut small" style="margin:4px 0 0">Multiplicá los puntos los días flojos. 1 = normal, 2 = puntos dobles.</p>
+    <div class="row" id="aPromos" style="margin-top:6px"></div>
+    <div class="row"><div><label for="aRef">Puntos de regalo por invitar a un amigo (a cada uno)</label><input id="aRef" inputmode="numeric"></div></div>
     <h3 style="margin-top:18px">★ Plan pago (Plus)</h3>
     <div class="row"><div><label for="apNom">Nombre</label><input id="apNom"></div><div><label for="apPrecio">Precio por mes $</label><input id="apPrecio" inputmode="numeric"></div><div><label for="apMult">Multiplicador de puntos</label><input id="apMult" inputmode="decimal"></div></div>
     <label for="apLink">Link de suscripción de Mercado Pago</label><input id="apLink" placeholder="https://www.mercadopago.com.ar/subscriptions/checkout?preapproval_plan_id=...">
@@ -180,7 +193,7 @@ td.n,th.n{text-align:right}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script type="module">
-import { LISTO, auth, db, CONFIG_DEF, normTel, telEnTexto, normDni, idEnTexto, claveDni, esPlus, costoPremio, mesKey, gasto12, nivelDe, pesos, pts, fechaCorta, esc } from "./fb.js";
+import { LISTO, auth, db, CONFIG_DEF, multDia, DIAS, normTel, telEnTexto, normDni, idEnTexto, claveDni, esPlus, costoPremio, mesKey, gasto12, nivelDe, pesos, pts, fechaCorta, esc } from "./fb.js";
 import { GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, addDoc, collection, query, where, orderBy, limit, onSnapshot, runTransaction, serverTimestamp, Timestamp, writeBatch, increment } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
@@ -213,7 +226,7 @@ onAuthStateChanged(auth, async u => {
   await cargarConfig(); vista("vApp"); iniciar();
 });
 
-async function cargarConfig(){ const s = await getDoc(doc(db, "config", "club")); CFG = s.exists() ? { ...CONFIG_DEF, ...s.data() } : CONFIG_DEF; CFG.plus = { ...CONFIG_DEF.plus, ...(CFG.plus || {}) }; }
+async function cargarConfig(){ const s = await getDoc(doc(db, "config", "club")); CFG = s.exists() ? { ...CONFIG_DEF, ...s.data() } : CONFIG_DEF; CFG.plus = { ...CONFIG_DEF.plus, ...(CFG.plus || {}) }; CFG.referidos = { ...CONFIG_DEF.referidos, ...(CFG.referidos || {}) }; }
 
 function iniciar(){
   unsub.push(onSnapshot(collection(db, "premios"), s => { PREMIOS = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => a.puntos - b.puntos); pintarPremios(); }));
@@ -248,8 +261,9 @@ async function unirDni(){
 
 document.querySelectorAll("nav.tabs button").forEach(b => b.onclick = () => {
   document.querySelectorAll("nav.tabs button").forEach(x => x.setAttribute("aria-current", x === b ? "page" : "false"));
-  ["tCaja","tCanjes","tVentas","tPremios","tSocios","tAjustes"].forEach(t => $(t).hidden = t !== b.dataset.t);
+  ["tCaja","tCanjes","tVentas","tPremios","tSocios","tAvisos","tAjustes"].forEach(t => $(t).hidden = t !== b.dataset.t);
   if (b.dataset.t === "tSocios") pintarSocios();
+  if (b.dataset.t === "tAvisos") pintarAvisos();
   if (b.dataset.t === "tCanjes") pintarEntregados();
 });
 
@@ -260,24 +274,39 @@ function aplicarVencimiento(saldo, fecha, movs){
   if (fecha > lim) { movs.push({ tipo: "vencimiento", puntos: -saldo.puntos, fecha: Timestamp.fromDate(lim), detalle: "Pasaron " + CFG.vencMeses + " meses sin compras" }); saldo.puntos = 0; }
 }
 // Suma una compra. Devuelve {ok, puntos, nivel} o {repetida:true}.
+// Suma una compra. La misma lógica corre en el servidor (scripts/club_fudo.py): si cambiás una, cambiá la otra.
 async function sumarCompra({ tel, monto, fecha, local, ventaId, nombre }){
   fecha = fecha || new Date();
   return runTransaction(db, async tx => {
     const sRef = doc(db, "saldos", tel), vRef = ventaId ? doc(db, "ventas", ventaId) : null;
-    const [s, v] = await Promise.all([tx.get(sRef), vRef ? tx.get(vRef) : Promise.resolve(null)]);
+    const [s, v, so] = await Promise.all([tx.get(sRef), vRef ? tx.get(vRef) : Promise.resolve(null), tel.startsWith("D") ? Promise.resolve(null) : tx.get(doc(db, "socios", tel))]);
     if (v && v.exists()) return { repetida: true };
     const saldo = s.exists() ? { ...s.data(), gastoMes: { ...(s.data().gastoMes || {}) } } : { puntos: 0, gastoMes: {} };
+    const primera = !Object.keys(saldo.gastoMes).length;
+    // Referido: en su primera compra, el invitado y quien lo invitó ganan puntos.
+    const ref = so && so.exists() ? so.data().ref || "" : "", bono = CFG.referidos?.puntos || 0;
+    const pagaRef = primera && ref && ref !== tel && bono > 0 && !saldo.refPagado;
+    const rRef = pagaRef ? doc(db, "saldos", ref) : null, rs = rRef ? await tx.get(rRef) : null;
     const movs = []; aplicarVencimiento(saldo, fecha, movs);
-    const { nivel } = nivelDe(CFG, gasto12(saldo.gastoMes, fecha)), plus = esPlus(saldo, fecha), mult = plus ? (CFG.plus?.mult || 2) : 1;
+    const { nivel } = nivelDe(CFG, gasto12(saldo.gastoMes, fecha)), plus = esPlus(saldo, fecha);
+    const mPlus = plus ? (CFG.plus?.mult || 2) : 1, mDia = multDia(CFG, fecha), mult = mPlus * mDia;
     const p = Math.round(monto * nivel.pct / 100 * mult);
     const mk = mesKey(fecha); saldo.gastoMes[mk] = Math.round((saldo.gastoMes[mk] || 0) + monto);
     const ult = saldo.ultimaCompra && saldo.ultimaCompra.toDate() > fecha ? saldo.ultimaCompra : Timestamp.fromDate(fecha);
     const extra = tel.startsWith("D") ? { dni: tel.slice(1), pendDni: true } : {};
-    tx.set(sRef, { tel, ...extra, nombre: saldo.nombre || nombre || "", puntos: Math.round((saldo.puntos || 0) + p), gastoMes: saldo.gastoMes, ultimaCompra: ult, actualizado: serverTimestamp() }, { merge: true });
-    movs.push({ tipo: "compra", puntos: p, monto: Math.round(monto), fecha: Timestamp.fromDate(fecha), local, detalle: nivel.nombre + " " + nivel.pct + "%" + (mult > 1 ? " ×" + mult + " Plus" : ""), ventaId: ventaId || "" });
-    movs.forEach((m, i) => tx.set(i === movs.length - 1 && ventaId ? doc(db, "saldos", tel, "movs", ventaId) : doc(collection(db, "saldos", tel, "movs")), { ...m, por: ME.email }));
+    const det = nivel.nombre + " " + nivel.pct + "%" + (mPlus > 1 ? " ×" + mPlus + " Plus" : "") + (mDia > 1 ? " ×" + mDia + " promo " + DIAS[new Date(new Date(fecha).toLocaleString("en-US", { timeZone: "America/Argentina/Buenos_Aires" })).getDay()] : "");
+    let total = (saldo.puntos || 0) + p;
+    const compra = { tipo: "compra", puntos: p, monto: Math.round(monto), fecha: Timestamp.fromDate(fecha), local, detalle: det, ventaId: ventaId || "" };
+    if (pagaRef) { total += bono; movs.push({ tipo: "regalo", puntos: bono, fecha: Timestamp.fromDate(fecha), detalle: "Bienvenida por invitación" }); }
+    tx.set(sRef, { tel, ...extra, nombre: saldo.nombre || nombre || "", puntos: Math.round(total), gastoMes: saldo.gastoMes, ultimaCompra: ult, actualizado: serverTimestamp(), ...(pagaRef ? { refPagado: true } : {}) }, { merge: true });
+    tx.set(ventaId ? doc(db, "saldos", tel, "movs", ventaId) : doc(collection(db, "saldos", tel, "movs")), { ...compra, por: ME.email });
+    movs.forEach(m => tx.set(doc(collection(db, "saldos", tel, "movs")), { ...m, por: ME.email }));
+    if (pagaRef) {
+      tx.set(rRef, { tel: ref, puntos: (rs && rs.exists() ? rs.data().puntos || 0 : 0) + bono, actualizado: serverTimestamp() }, { merge: true });
+      tx.set(doc(collection(db, "saldos", ref, "movs")), { tipo: "regalo", puntos: bono, fecha: Timestamp.fromDate(fecha), detalle: "Invitaste a " + (so.data().nombre || "un amigo"), por: ME.email });
+    }
     if (vRef) tx.set(vRef, { tel, monto: Math.round(monto), fecha: Timestamp.fromDate(fecha), cargado: serverTimestamp() });
-    return { ok: true, puntos: p, nivel: nivel.nombre + (mult > 1 ? " ×" + mult + " Plus" : "") };
+    return { ok: true, puntos: p + (pagaRef ? bono : 0), nivel: det + (pagaRef ? " + bono invitación" : "") };
   });
 }
 async function ajustar(tel, puntos, detalle, tipo){
@@ -517,17 +546,43 @@ async function pintarSocios(){
   $("sFiltro").oninput = dibuja; dibuja();
 }
 
+// ---------- avisos ----------
+const hoyKey = () => new Date().toISOString().slice(0, 10);
+const enviados = () => { try { const o = JSON.parse(localStorage.getItem("clubAvisos") || "{}"); return o.dia === hoyKey() ? o : { dia: hoyKey() }; } catch(e) { return { dia: hoyKey() }; } };
+const marcar = k => { const o = enviados(); o[k] = 1; try { localStorage.setItem("clubAvisos", JSON.stringify(o)); } catch(e) {} };
+const LINK = "https://pizzeriatomasito.github.io/club/";
+async function pintarAvisos(){
+  const [so, sa] = await Promise.all([getDocs(collection(db, "socios")), getDocs(collection(db, "saldos"))]);
+  const S = Object.fromEntries(sa.docs.map(d => [d.id, d.data()])), hoy = new Date(), env = enviados();
+  const fila = (k, tel, nombre, detalle, texto) => `<div class="row" style="margin:6px 0;${env[k] ? "opacity:.45" : ""}"><span style="flex:3"><b>${esc(nombre)}</b> <span class="mut small">${fmtTel(tel)} · ${esc(detalle)}</span></span><a class="btn ${env[k] ? "sec" : "ok"}" style="flex:0;white-space:nowrap;text-decoration:none" target="_blank" rel="noopener" data-k="${esc(k)}" href="https://wa.me/549${esc(tel)}?text=${encodeURIComponent(texto)}">${env[k] ? "Enviado" : "WhatsApp"}</a></div>`;
+  const socios = so.docs.map(d => ({ tel: d.id, ...d.data() })), nom = s => (s.nombre || "").split(" ")[0] || "";
+  // cumpleaños
+  const cum = socios.filter(s => s.cumple).map(s => { const d = new Date(hoy.getFullYear(), Number(s.cumple.slice(5, 7)) - 1, Number(s.cumple.slice(8, 10))); if (d < new Date(hoy.toDateString())) d.setFullYear(d.getFullYear() + 1); return { ...s, dias: Math.round((d - new Date(hoy.toDateString())) / 864e5) }; }).filter(s => s.dias <= 7).sort((a, b) => a.dias - b.dias);
+  $("avCumple").innerHTML = cum.map(s => { const oro = nivelDe(CFG, gasto12(S[s.tel]?.gastoMes)).nivel.id === "oro"; return fila("c" + s.tel, s.tel, s.nombre, (s.dias ? "en " + s.dias + " días" : "¡hoy!") + (oro ? " · Oro: tiene regalo" : ""), `¡Feliz cumple, ${nom(s)}! 🎂🍕 De parte de todo Tomasito te deseamos un gran día.${oro ? " Como sos socio Oro, tenés un regalo esperándote: pasá a buscarlo o pedilo con tu próximo pedido." : " Festejalo con una pizza y sumá puntos en el Club: " + LINK}`); }).join("") || '<p class="mut">Nadie cumple esta semana.</p>';
+  // por vencer
+  const venc = Object.entries(S).filter(([t, x]) => !t.startsWith("D") && x.puntos > 0 && x.ultimaCompra).map(([t, x]) => { const v = x.ultimaCompra.toDate(); v.setMonth(v.getMonth() + (CFG.vencMeses || 12)); return { tel: t, x, v, dias: Math.round((v - hoy) / 864e5) }; }).filter(o => o.dias >= 0 && o.dias <= 30).sort((a, b) => a.dias - b.dias);
+  $("avVence").innerHTML = venc.map(o => { const s = socios.find(z => z.tel === o.tel) || o.x; return fila("v" + o.tel, o.tel, s.nombre || "Cliente", pts(o.x.puntos) + " pts · vencen " + fechaCorta(o.v), `Hola ${nom(s)}! Tenés ${pts(o.x.puntos)} puntos en el Club Tomasito y vencen el ${fechaCorta(o.v)} 😱. Con cualquier compra antes de esa fecha se mantienen, ¡o canjealos por un premio! ${LINK}`); }).join("") || '<p class="mut">Ninguno por ahora.</p>';
+  // inactivos (solo socios registrados con puntos o compras)
+  const inact = socios.map(s => ({ ...s, x: S[s.tel] })).filter(s => s.x && s.x.ultimaCompra && (hoy - s.x.ultimaCompra.toDate()) > 60 * 864e5).sort((a, b) => a.x.ultimaCompra.toMillis() - b.x.ultimaCompra.toMillis()).slice(0, 60);
+  $("avInact").innerHTML = inact.map(s => fila("i" + s.tel, s.tel, s.nombre, "última compra " + fechaCorta(s.x.ultimaCompra) + " · " + pts(s.x.puntos || 0) + " pts", `Hola ${nom(s)}! Te extrañamos en Tomasito 🍕. Tenés ${pts(s.x.puntos || 0)} puntos esperándote en el Club. ¿Te tentás con una pizza esta semana? ${LINK}`)).join("") || '<p class="mut">Ninguno por ahora.</p>';
+  document.querySelectorAll("#tAvisos [data-k]").forEach(a => a.addEventListener("click", () => { marcar(a.dataset.k); setTimeout(pintarAvisos, 400); }));
+}
+
 // ---------- ajustes ----------
 function pintarAjustes(){
   $("aNiveles").innerHTML = CFG.niveles.map((n, i) => `<div class="row" style="align-items:flex-end;border-bottom:1px solid var(--line);padding-bottom:10px"><div><label>Nombre</label><input data-n="${i}" data-k="nombre" value="${esc(n.nombre)}"></div><div><label>Desde $ (12 meses)</label><input data-n="${i}" data-k="min" inputmode="numeric" value="${n.min}" ${i === 0 ? "disabled" : ""}></div><div><label>% en puntos</label><input data-n="${i}" data-k="pct" inputmode="decimal" value="${n.pct}"></div><div style="flex:0 0 70px"><label>Color</label><input type="color" data-n="${i}" data-k="color" value="${esc(n.color)}" style="padding:2px;height:44px"></div><div style="flex:100%"><label>Beneficios (uno por línea)</label><textarea data-n="${i}" data-k="beneficios" rows="2">${esc((n.beneficios || []).join("\n"))}</textarea></div></div>`).join("");
   const P = { ...CONFIG_DEF.plus, ...(CFG.plus || {}) }; $("apNom").value = P.nombre; $("apPrecio").value = P.precio; $("apMult").value = P.mult; $("apLink").value = P.link || ""; $("apBen").value = (P.beneficios || []).join("\n");
+  $("aPromos").innerHTML = DIAS.map((d, i) => `<div style="flex:1 0 90px"><label>${d[0].toUpperCase() + d.slice(1, 3)}</label><select data-dia="${i}">${[1, 1.5, 2, 3].map(m => `<option value="${m}" ${Number((CFG.promos || {})[i] || 1) === m ? "selected" : ""}>×${m}</option>`).join("")}</select></div>`).join("");
+  $("aRef").value = CFG.referidos?.puntos ?? 2000;
   $("aVenc").value = CFG.vencMeses; $("aDias").value = CFG.diasCanje; $("aWa").value = CFG.whatsapp;
   if (ME.dueno) pintarAdmins();
 }
 $("aGuardar").onclick = async () => {
   const niveles = CFG.niveles.map((n, i) => { const g = k => document.querySelector(`[data-n="${i}"][data-k="${k}"]`).value; return { ...n, nombre: g("nombre").trim() || n.nombre, min: i === 0 ? 0 : Number(g("min").replace(/\D/g, "")) || 0, pct: Number(g("pct").replace(",", ".")) || 0, color: g("color"), beneficios: g("beneficios").split("\n").map(s => s.trim()).filter(Boolean) }; });
   const plus = { ...CONFIG_DEF.plus, ...(CFG.plus || {}), nombre: $("apNom").value.trim() || CONFIG_DEF.plus.nombre, precio: Number($("apPrecio").value.replace(/\D/g, "")) || 0, mult: Number($("apMult").value.replace(",", ".")) || 1, link: $("apLink").value.trim(), beneficios: $("apBen").value.split("\n").map(s => s.trim()).filter(Boolean) };
-  const c = { plus, niveles, vencMeses: Number($("aVenc").value) || 12, diasCanje: Number($("aDias").value) || 7, whatsapp: $("aWa").value.replace(/\D/g, "") || CONFIG_DEF.whatsapp };
+  const promos = {}; document.querySelectorAll("[data-dia]").forEach(s => { if (Number(s.value) > 1) promos[s.dataset.dia] = Number(s.value); });
+  const referidos = { puntos: Number($("aRef").value.replace(/\D/g, "")) || 0 };
+  const c = { plus, promos, referidos, niveles, vencMeses: Number($("aVenc").value) || 12, diasCanje: Number($("aDias").value) || 7, whatsapp: $("aWa").value.replace(/\D/g, "") || CONFIG_DEF.whatsapp };
   await setDoc(doc(db, "config", "club"), c); CFG = { ...CONFIG_DEF, ...c }; $("aMsg").textContent = "Guardado ✓"; setTimeout(() => $("aMsg").textContent = "", 2500);
 };
 async function pintarAdmins(){

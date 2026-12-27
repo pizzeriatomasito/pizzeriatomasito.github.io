@@ -135,6 +135,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
       <div class="eq" id="sEq"></div><div class="eq" id="sPendDni" hidden></div>
       <button class="qrb" id="qrBtn" aria-label="Ver mi código de socio"><div id="qrMini"></div></button>
     </div>
+    <div class="card" id="cPromo" hidden style="background:linear-gradient(135deg,#cf0a2c,#ff5a2c);color:#fff;text-align:center"><b style="font:400 26px Anton,sans-serif;text-transform:uppercase" id="promoTxt"></b><div id="promoSub"></div></div>
     <form class="card" id="cDni" hidden style="border:2px solid var(--red)">
       <h3 style="font-size:22px">Completá tu DNI</h3>
       <p style="margin:6px 0 0">Así también sumás cuando das tu DNI en el local.</p>
@@ -154,6 +155,11 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
     <div class="card" id="cPend" hidden>
       <h3 style="font-size:22px">Canjes para retirar</h3>
       <ul class="list" id="pendList"></ul>
+    </div>
+    <div class="card" id="cInvita" hidden>
+      <h3 style="font-size:22px">🤝 Invitá a un amigo</h3>
+      <p style="margin:6px 0 0" id="invTxt"></p>
+      <button class="btn" id="invBtn">Invitar por WhatsApp</button>
     </div>
     <div class="card">
       <h3 style="font-size:22px">¿Cómo sumo?</h3>
@@ -201,7 +207,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script type="module">
-import { LISTO, auth, db, socioMail, socioPass, CONFIG_DEF, normTel, normDni, claveDni, esPlus, costoPremio, gasto12, nivelDe, pesos, pts, fechaCorta, esc, codigoCanje } from "./fb.js";
+import { LISTO, auth, db, socioMail, socioPass, CONFIG_DEF, multDia, DIAS, normTel, normDni, claveDni, esPlus, costoPremio, gasto12, nivelDe, pesos, pts, fechaCorta, esc, codigoCanje } from "./fb.js";
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { doc, getDoc, onSnapshot, collection, query, where, orderBy, limit, writeBatch, setDoc, updateDoc, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
@@ -214,7 +220,7 @@ const show = id => { ["cargando","vEntrada","vInicio","vTienda","vMovs","vNivele
 
 // ---------- configuración y textos ----------
 async function cargarConfig(){
-  try { const s = await getDoc(doc(db, "config", "club")); if (s.exists()) CFG = { ...CONFIG_DEF, ...s.data() }; CFG.plus = { ...CONFIG_DEF.plus, ...(CFG.plus || {}) }; } catch(e) {}
+  try { const s = await getDoc(doc(db, "config", "club")); if (s.exists()) CFG = { ...CONFIG_DEF, ...s.data() }; CFG.plus = { ...CONFIG_DEF.plus, ...(CFG.plus || {}) }; CFG.referidos = { ...CONFIG_DEF.referidos, ...(CFG.referidos || {}) }; } catch(e) {}
   const lemas = ["Desde el primer pedido", "Sumás más rápido", "Sumás a full + regalo de cumple"];
   $("heroLv").innerHTML = [...CFG.niveles].sort((a,b) => a.min - b.min).map((n, i) => `<div style="background:${esc(n.color)}"><b>${esc(n.nombre)}</b>${esc(lemas[i] || "")}</div>`).join("");
   $("olvWa").href = "https://wa.me/" + CFG.whatsapp + "?text=" + encodeURIComponent("Hola! Soy socio del Club Tomasito y me olvidé el PIN. Mi teléfono es: ");
@@ -227,6 +233,8 @@ async function cargarConfig(){
     <li>Los puntos vencen si pasan ${esc(CFG.vencMeses)} meses sin compras.</li>
     <li>Bebidas, helados y snacks se canjean 100% con puntos. Las pizzas se canjean con la mitad en puntos y la otra mitad en pesos, salvo para socios ${esc((CFG.plus || CONFIG_DEF.plus).nombre)}, que las canjean 100% con puntos.</li>
     <li>${esc((CFG.plus || CONFIG_DEF.plus).nombre)} es una suscripción mensual opcional que se paga por Mercado Pago y se puede cancelar cuando quieras. Sus beneficios valen mientras la suscripción esté al día.</li>
+    <li>Algunos días puede haber promos de puntos multiplicados; se anuncian en esta página.</li>
+    <li>Si invitás a un amigo con tu link, cuando se registra y hace su primera compra ganan puntos los dos. No vale invitarse a uno mismo.</li>
     <li>Al canjear se genera un código que vale ${esc(CFG.diasCanje)} días. Mostralo en la caja o decilo al pedir. Los puntos se descuentan cuando se entrega el premio.</li>
     <li>Los puntos no se cambian por dinero ni se transfieren. Pizzería Tomasito puede modificar premios, niveles y estas bases avisando en esta página.</li></ul>`;
 }
@@ -279,7 +287,8 @@ $("fRegistro").onsubmit = async e => {
     catch(err) { if ((err.code || "").includes("email-already-in-use")) cred = await signInWithEmailAndPassword(auth, socioMail(tel, ver), socioPass(pin)); else throw err; }
     const lote = conDni => { const bt = writeBatch(db);
       bt.set(doc(db, "telUid", tel), { uid: cred.user.uid, ver, creado: serverTimestamp() });
-      bt.set(doc(db, "socios", tel), { nombre: nom, cumple: cum || "", dni, uid: cred.user.uid, creado: serverTimestamp() });
+      const ref = ((location.hash.match(/ref-(\d{10})/) || [])[1] || (() => { try { return localStorage.getItem("clubRef") || ""; } catch(e) { return ""; } })());
+      bt.set(doc(db, "socios", tel), { nombre: nom, cumple: cum || "", dni, uid: cred.user.uid, creado: serverTimestamp(), ...(ref && ref !== tel ? { ref } : {}) });
       if (conDni) bt.set(doc(db, "dni", dni), { tel, creado: serverTimestamp() });
       return bt.commit(); };
     try { await lote(true); }
@@ -347,6 +356,8 @@ function pintar(){
   else { $("nBar").style.width = "100%"; $("nSub").textContent = "¡Estás en el nivel más alto! Compraste " + pesos(g) + " en los últimos 12 meses."; }
   if (SALDO?.ultimaCompra) { const v = SALDO.ultimaCompra.toDate(); v.setMonth(v.getMonth() + (CFG.vencMeses || 12)); $("venc").textContent = "Tu última compra fue el " + fechaCorta(SALDO.ultimaCompra) + ". Tus puntos se mantienen si volvés a comprar antes del " + fechaCorta(v) + "."; } else $("venc").textContent = "";
   $("cDni").hidden = !SOCIO || !!SOCIO.dni;
+  { const m = multDia(CFG); $("cPromo").hidden = m <= 1; if (m > 1) { const d = DIAS[new Date(new Date().toLocaleString("en-US", { timeZone: "America/Argentina/Buenos_Aires" })).getDay()]; $("promoTxt").textContent = "🔥 Hoy " + d + ": puntos ×" + m; $("promoSub").textContent = "Todo lo que pidas hoy suma " + (m === 2 ? "el doble" : m + " veces") + " de puntos."; } }
+  { const b = CFG.referidos?.puntos || 0; $("cInvita").hidden = !b || !SOCIO; $("invTxt").textContent = "Cuando tu amigo se hace socio con tu link y hace su primera compra, los dos ganan " + pts(b) + " puntos."; }
   { const P = CFG.plus || CONFIG_DEF.plus; $("plusAdTxt").textContent = "Sumás el doble en cada pedido y canjeás la pizza entera sin poner un peso. Todo por " + pesos(P.precio) + " al mes."; }
   const pd = SALDO_DNI?.puntos || 0; $("sPendDni").hidden = !pd; $("sPendDni").textContent = "+" + pts(pd) + " puntos de compras con tu DNI, por acreditar";
   const p = pendientes(); $("cPend").hidden = !p.length;
@@ -415,6 +426,9 @@ function pintarNiveles(){
 
 const plusLink = () => { const P = CFG.plus || CONFIG_DEF.plus; return /^https:\/\//.test(P.link || "") ? P.link : "https://wa.me/" + CFG.whatsapp + "?text=" + encodeURIComponent("Hola! Quiero suscribirme a " + P.nombre + ". Mi teléfono de socio es " + TEL); };
 $("plusAdBtn").onclick = () => irA("vNiveles");
+$("invBtn").onclick = () => { const link = "https://pizzeriatomasito.github.io/club/#registro-ref-" + TEL, msg = "Sumate al Club Tomasito 🍕: cada pizza suma puntos para canjear por helado, cerveza o más pizza. Si te anotás con mi link y hacés tu primera compra, los dos ganamos puntos: " + link;
+  if (navigator.share) navigator.share({ text: msg }).catch(() => {}); else window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank"); };
+{ const r = (location.hash.match(/ref-(\d{10})/) || [])[1]; if (r) try { localStorage.setItem("clubRef", r); } catch(e) {} }
 function irA(v){ show(v); document.querySelectorAll("nav.bt button").forEach(b => b.setAttribute("aria-current", b.dataset.v === v ? "page" : "false")); if (v === "vNiveles") pintarNiveles(); window.scrollTo(0, 0); }
 document.querySelectorAll("nav.bt button").forEach(b => b.onclick = () => irA(b.dataset.v));
 

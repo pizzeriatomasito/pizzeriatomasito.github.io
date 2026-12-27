@@ -33,6 +33,9 @@ export const CONFIG_DEF = {
   ],
   plus: { nombre: "Club Tomasito Plus", precio: 9900, link: "", mult: 2, color: "#cf0a2c",
     beneficios: ["Pizzas 100% con puntos (sin pagar la mitad)", "Puntos dobles en cada compra", "Premios exclusivos Plus"] },
+  // Multiplicador por día de la semana (0 domingo … 6 sábado). Ej.: { "2": 2 } = martes puntos dobles.
+  promos: {},
+  referidos: { puntos: 2000 },
   vencMeses: 12,
   diasCanje: 7,
   whatsapp: "5492915111243"
@@ -82,6 +85,9 @@ export function nivelDe(cfg, gasto) {
 export const esPlus = (saldo, cuando) => !!(saldo && saldo.plusHasta && saldo.plusHasta.toMillis() > (cuando ? new Date(cuando).getTime() : Date.now()));
 // Lo que cuesta un premio para este socio: { puntos, pagar }.
 export const costoPremio = (p, plus) => p.tipo === "mixto" && !plus ? { puntos: p.mitad, pagar: p.puntos - p.mitad } : { puntos: p.puntos, pagar: 0 };
+export const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+// Multiplicador de la promo del día para una fecha (hora de Argentina).
+export const multDia = (cfg, fecha) => { const d = new Date(new Date(fecha || Date.now()).toLocaleString("en-US", { timeZone: "America/Argentina/Buenos_Aires" })).getDay(); return Number((cfg.promos || {})[d]) > 1 ? Number(cfg.promos[d]) : 1; };
 export const pesos = n => "$" + Math.round(n || 0).toLocaleString("es-AR");
 export const pts = n => Math.round(n || 0).toLocaleString("es-AR");
 export const fechaCorta = ts => { const d = ts && ts.toDate ? ts.toDate() : new Date(ts); return isNaN(d) ? "" : d.toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit", year: "2-digit" }); };

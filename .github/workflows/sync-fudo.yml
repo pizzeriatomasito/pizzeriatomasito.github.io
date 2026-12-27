@@ -1,7 +1,7 @@
 name: Sincronizar precios desde Fudo
 on:
   schedule:
-    - cron: "0 */3 * * *"   # cada 3 horas
+    - cron: "13 9 * * *"    # una vez por día, 6:13 de la mañana (hora Argentina)
   workflow_dispatch: {}      # botón "Run workflow" para correrlo a mano
 permissions:
   contents: write
