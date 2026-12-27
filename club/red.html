@@ -79,7 +79,7 @@ li{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bot
 </main>
 
 <script type="module">
-import { auth, db, partnerMail, partnerPass, slug, esc, pts, fechaCorta } from "./fb.js";
+import { auth, db, partnerMail, partnerPass, slug, esc, pts, fechaCorta } from "./fb.js?v=2";
 import { signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { doc, getDoc, getDocs, collection, query, where, writeBatch, increment, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
