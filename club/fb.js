@@ -31,6 +31,8 @@ export const CONFIG_DEF = {
     { id: "plata", nombre: "Plata", min: 150000, pct: 6, color: "#8d99a6", beneficios: ["6% de tus compras vuelve en puntos"] },
     { id: "oro", nombre: "Oro", min: 400000, pct: 8, color: "#d4a017", beneficios: ["8% de tus compras vuelve en puntos", "Regalo en tu cumpleaños", "Premios exclusivos"] }
   ],
+  plus: { nombre: "Club Tomasito Plus", precio: 9900, link: "", mult: 2, color: "#cf0a2c",
+    beneficios: ["Pizzas 100% con puntos (sin pagar la mitad)", "Puntos dobles en cada compra", "Premios exclusivos Plus"] },
   vencMeses: 12,
   diasCanje: 7,
   whatsapp: "5492915111243"
@@ -76,6 +78,10 @@ export function nivelDe(cfg, gasto) {
   const sig = ns.find(x => x.min > gasto) || null;
   return { nivel: n, siguiente: sig, falta: sig ? sig.min - gasto : 0 };
 }
+// ¿El socio tiene Plus vigente? (plusHasta lo escribe solo el admin en saldos/{tel}).
+export const esPlus = (saldo, cuando) => !!(saldo && saldo.plusHasta && saldo.plusHasta.toMillis() > (cuando ? new Date(cuando).getTime() : Date.now()));
+// Lo que cuesta un premio para este socio: { puntos, pagar }.
+export const costoPremio = (p, plus) => p.tipo === "mixto" && !plus ? { puntos: p.mitad, pagar: p.puntos - p.mitad } : { puntos: p.puntos, pagar: 0 };
 export const pesos = n => "$" + Math.round(n || 0).toLocaleString("es-AR");
 export const pts = n => Math.round(n || 0).toLocaleString("es-AR");
 export const fechaCorta = ts => { const d = ts && ts.toDate ? ts.toDate() : new Date(ts); return isNaN(d) ? "" : d.toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit", year: "2-digit" }); };

@@ -145,6 +145,11 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
       <div class="bar"><i id="nBar" style="width:0"></i></div>
       <div class="mut" id="nSub"></div>
     </div>
+    <div class="card" id="cPlusAd" hidden style="background:var(--red);color:#fff">
+      <h3 style="font-size:22px">★ Pasate a Plus</h3>
+      <p style="margin:6px 0 0" id="plusAdTxt"></p>
+      <button class="btn" style="background:#fff;color:var(--red)" id="plusAdBtn">Ver Plus</button>
+    </div>
     <div class="card" id="cPend" hidden>
       <h3 style="font-size:22px">Canjes para retirar</h3>
       <ul class="list" id="pendList"></ul>
@@ -195,7 +200,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script type="module">
-import { LISTO, auth, db, socioMail, socioPass, CONFIG_DEF, normTel, normDni, claveDni, gasto12, nivelDe, pesos, pts, fechaCorta, esc, codigoCanje } from "./fb.js";
+import { LISTO, auth, db, socioMail, socioPass, CONFIG_DEF, normTel, normDni, claveDni, esPlus, costoPremio, gasto12, nivelDe, pesos, pts, fechaCorta, esc, codigoCanje } from "./fb.js";
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { doc, getDoc, onSnapshot, collection, query, where, orderBy, limit, writeBatch, setDoc, updateDoc, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
@@ -207,7 +212,7 @@ const show = id => { ["cargando","vEntrada","vInicio","vTienda","vMovs","vNivele
 
 // ---------- configuración y textos ----------
 async function cargarConfig(){
-  try { const s = await getDoc(doc(db, "config", "club")); if (s.exists()) CFG = { ...CONFIG_DEF, ...s.data() }; } catch(e) {}
+  try { const s = await getDoc(doc(db, "config", "club")); if (s.exists()) CFG = { ...CONFIG_DEF, ...s.data() }; CFG.plus = { ...CONFIG_DEF.plus, ...(CFG.plus || {}) }; } catch(e) {}
   $("heroLv").innerHTML = CFG.niveles.map(n => `<div style="background:${esc(n.color)}"><b>${esc(n.nombre)}</b>${esc(n.pct)}% en puntos</div>`).join("");
   $("olvWa").href = "https://wa.me/" + CFG.whatsapp + "?text=" + encodeURIComponent("Hola! Soy socio del Club Tomasito y me olvidé el PIN. Mi teléfono es: ");
   const ns = [...CFG.niveles].sort((a,b) => a.min - b.min);
@@ -217,6 +222,8 @@ async function cargarConfig(){
     <li>Cada compra devuelve en puntos un porcentaje según tu nivel: ${ns.map(n => esc(n.nombre) + " " + esc(n.pct) + "%").join(", ")}. 1 punto equivale a $1 para canjear por los premios de la tienda.</li>
     <li>Tu nivel se calcula con lo que compraste en los últimos 12 meses: ${ns.map(n => esc(n.nombre) + (n.min ? " desde " + pesos(n.min) : " al registrarte")).join(", ")}.</li>
     <li>Los puntos vencen si pasan ${esc(CFG.vencMeses)} meses sin compras.</li>
+    <li>Bebidas, helados y snacks se canjean 100% con puntos. Las pizzas se canjean con la mitad en puntos y la otra mitad en pesos, salvo para socios ${esc((CFG.plus || CONFIG_DEF.plus).nombre)}, que las canjean 100% con puntos.</li>
+    <li>${esc((CFG.plus || CONFIG_DEF.plus).nombre)} es una suscripción mensual opcional que se paga por Mercado Pago y se puede cancelar cuando quieras. Sus beneficios valen mientras la suscripción esté al día.</li>
     <li>Al canjear se genera un código que vale ${esc(CFG.diasCanje)} días. Mostralo en la caja o decilo al pedir. Los puntos se descuentan cuando se entrega el premio.</li>
     <li>Los puntos no se cambian por dinero ni se transfieren. Pizzería Tomasito puede modificar premios, niveles y estas bases avisando en esta página.</li></ul>`;
 }
@@ -325,7 +332,9 @@ function pintar(){
   const nm = SOCIO?.nombre || SALDO?.nombre || "Socio";
   const { nivel, siguiente, falta } = miNivel(), g = gasto12(SALDO?.gastoMes);
   document.documentElement.style.setProperty("--lv", nivel.color);
-  $("sLv").textContent = "Socio " + nivel.nombre; $("sNom").textContent = nm;
+  const plus = esPlus(SALDO);
+  $("sLv").textContent = "Socio " + nivel.nombre + (plus ? " · ★ PLUS" : ""); $("sNom").textContent = nm;
+  $("cPlusAd").hidden = plus;
   const disp = disponibles(); $("sPts").textContent = pts(disp); $("tDisp").textContent = pts(disp);
   $("sEq").textContent = "Equivalen a " + pesos(disp) + " en premios";
   $("nTxt").textContent = "Nivel " + nivel.nombre; $("nPct").textContent = nivel.pct + "% en puntos";
@@ -333,9 +342,10 @@ function pintar(){
   else { $("nBar").style.width = "100%"; $("nSub").textContent = "¡Estás en el nivel más alto! Compraste " + pesos(g) + " en los últimos 12 meses."; }
   if (SALDO?.ultimaCompra) { const v = SALDO.ultimaCompra.toDate(); v.setMonth(v.getMonth() + (CFG.vencMeses || 12)); $("venc").textContent = "Tu última compra fue el " + fechaCorta(SALDO.ultimaCompra) + ". Tus puntos se mantienen si volvés a comprar antes del " + fechaCorta(v) + "."; } else $("venc").textContent = "";
   $("cDni").hidden = !SOCIO || !!SOCIO.dni;
+  { const P = CFG.plus || CONFIG_DEF.plus; $("plusAdTxt").textContent = "Por " + pesos(P.precio) + " al mes: " + (P.beneficios || []).join(" · ") + "."; }
   const pd = SALDO_DNI?.puntos || 0; $("sPendDni").hidden = !pd; $("sPendDni").textContent = "+" + pts(pd) + " puntos de compras con tu DNI, por acreditar";
   const p = pendientes(); $("cPend").hidden = !p.length;
-  $("pendList").innerHTML = p.map(c => `<li><span><b>${esc(c.premioNombre)}</b><br><span class="mut">Vence ${fechaCorta(c.vence)}</span></span><span style="font:400 22px Anton,sans-serif;letter-spacing:.08em">${esc(c.id)}</span></li>`).join("");
+  $("pendList").innerHTML = p.map(c => `<li><span><b>${esc(c.premioNombre)}</b><br><span class="mut">Vence ${fechaCorta(c.vence)}${c.pagar ? " · pagás " + pesos(c.pagar) : ""}</span></span><span style="font:400 22px Anton,sans-serif;letter-spacing:.08em">${esc(c.id)}</span></li>`).join("");
   if (qrHecho !== TEL && window.QRCode) { qrHecho = TEL; $("qrMini").innerHTML = ""; new QRCode($("qrMini"), { text: "TOMASITO:" + TEL, width: 128, height: 128, correctLevel: QRCode.CorrectLevel.M }); }
   pintarTienda();
 }
@@ -353,35 +363,36 @@ function pintarCanjes(){
 }
 
 function pintarTienda(){
-  const disp = disponibles(), { nivel } = miNivel(), orden = Object.fromEntries(CFG.niveles.map((n,i) => [n.id, i]));
+  const disp = disponibles(), { nivel } = miNivel(), orden = Object.fromEntries(CFG.niveles.map((n,i) => [n.id, i])), plus = esPlus(SALDO);
   $("sinPremios").hidden = !!PREMIOS.length;
   $("premios").innerHTML = PREMIOS.map(p => {
-    const lvOk = !p.nivelMin || (orden[nivel.id] ?? 0) >= (orden[p.nivelMin] ?? 0), ok = lvOk && disp >= p.puntos;
-    const nv = CFG.niveles.find(n => n.id === p.nivelMin);
-    return `<div class="pr${ok ? "" : " no"}" data-id="${esc(p.id)}" role="button" tabindex="0"><div class="em">${esc(p.emoji || "🎁")}</div><b>${esc(p.nombre)}</b>${p.desc ? `<span class="mut" style="font-size:15px">${esc(p.desc)}</span>` : ""}${nv && nv.min ? `<span class="tag" style="background:${esc(nv.color)}">${nv.min >= Math.max(...CFG.niveles.map(n => n.min)) ? "Solo" : "Desde"} ${esc(nv.nombre)}</span>` : ""}<span class="c">${pts(p.puntos)} pts</span>${!lvOk ? "" : disp >= p.puntos ? "" : `<span class="mut" style="font-size:15px">Te faltan ${pts(p.puntos - disp)}</span>`}</div>`;
+    const c = costoPremio(p, plus), soloPlus = p.nivelMin === "plus";
+    const lvOk = soloPlus ? plus : !p.nivelMin || (orden[nivel.id] ?? 0) >= (orden[p.nivelMin] ?? 0), ok = lvOk && disp >= c.puntos;
+    const nv = soloPlus ? { nombre: "Plus", color: CFG.plus.color, min: 1, plus: true } : CFG.niveles.find(n => n.id === p.nivelMin);
+    return `<div class="pr${ok ? "" : " no"}" data-id="${esc(p.id)}" role="button" tabindex="0"><div class="em">${esc(p.emoji || "🎁")}</div><b>${esc(p.nombre)}</b>${p.desc ? `<span class="mut" style="font-size:15px">${esc(p.desc)}</span>` : ""}${nv && nv.min ? `<span class="tag" style="background:${esc(nv.color)}">${nv.plus || nv.min >= Math.max(...CFG.niveles.map(n => n.min)) ? "Solo" : "Desde"} ${esc(nv.nombre)}</span>` : ""}<span class="c">${pts(c.puntos)} pts${c.pagar ? " + " + pesos(c.pagar) : ""}</span>${p.tipo === "mixto" ? `<span class="mut" style="font-size:14px">${plus ? "★ Plus: 100% con puntos" : "Con Plus: " + pts(p.puntos) + " pts, sin pagar"}</span>` : ""}${!lvOk ? "" : disp >= c.puntos ? "" : `<span class="mut" style="font-size:15px">Te faltan ${pts(c.puntos - disp)}</span>`}</div>`;
   }).join("");
   $("premios").querySelectorAll(".pr").forEach(el => { el.onclick = () => pedirCanje(el.dataset.id); el.onkeydown = e => { if (e.key === "Enter") pedirCanje(el.dataset.id); }; });
 }
 
 function pedirCanje(id){
   const p = PREMIOS.find(x => x.id === id); if (!p) return;
-  const disp = disponibles(), { nivel } = miNivel(), orden = Object.fromEntries(CFG.niveles.map((n,i) => [n.id, i]));
-  const nv = CFG.niveles.find(n => n.id === p.nivelMin);
+  const disp = disponibles(), { nivel } = miNivel(), orden = Object.fromEntries(CFG.niveles.map((n,i) => [n.id, i])), plus = esPlus(SALDO), c = costoPremio(p, plus);
+  const nv = p.nivelMin === "plus" ? { nombre: "Plus" } : CFG.niveles.find(n => n.id === p.nivelMin);
   const body = $("canjeBody");
-  if (p.nivelMin && (orden[nivel.id] ?? 0) < (orden[p.nivelMin] ?? 0)) {
+  if (p.nivelMin === "plus" ? !plus : p.nivelMin && (orden[nivel.id] ?? 0) < (orden[p.nivelMin] ?? 0)) {
     body.innerHTML = `<div style="text-align:center;font-size:56px">${esc(p.emoji || "🎁")}</div><h3 style="font-size:24px;text-align:center">${esc(p.nombre)}</h3><p style="text-align:center">Este premio es exclusivo para socios <b>${esc(nv.nombre)}</b>. Mirá en Niveles cuánto te falta.</p><button class="btn alt" data-close>Volver</button>`;
-  } else if (disp < p.puntos) {
-    body.innerHTML = `<div style="text-align:center;font-size:56px">${esc(p.emoji || "🎁")}</div><h3 style="font-size:24px;text-align:center">${esc(p.nombre)}</h3><p style="text-align:center">Cuesta <b>${pts(p.puntos)} puntos</b> y tenés ${pts(disp)}. Te faltan <b>${pts(p.puntos - disp)}</b>, unos ${pesos(Math.ceil((p.puntos - disp) / (nivel.pct / 100)))} en compras.</p><button class="btn alt" data-close>Volver</button>`;
+  } else if (disp < c.puntos) {
+    body.innerHTML = `<div style="text-align:center;font-size:56px">${esc(p.emoji || "🎁")}</div><h3 style="font-size:24px;text-align:center">${esc(p.nombre)}</h3><p style="text-align:center">Cuesta <b>${pts(c.puntos)} puntos</b>${c.pagar ? " + " + pesos(c.pagar) : ""} y tenés ${pts(disp)}. Te faltan <b>${pts(c.puntos - disp)}</b>, unos ${pesos(Math.ceil((c.puntos - disp) / (nivel.pct / 100)))} en compras.</p><button class="btn alt" data-close>Volver</button>`;
   } else {
-    body.innerHTML = `<div style="text-align:center;font-size:56px">${esc(p.emoji || "🎁")}</div><h3 style="font-size:24px;text-align:center">¿Canjear ${esc(p.nombre)}?</h3><p style="text-align:center">Usás <b>${pts(p.puntos)} puntos</b> y te quedan ${pts(disp - p.puntos)}. Te damos un código para mostrar en la caja o decir al pedir. Vale ${esc(CFG.diasCanje)} días.</p><p class="err" id="cjErr"></p><button class="btn" id="cjOk">Sí, canjear</button><button class="btn alt" data-close>Ahora no</button>`;
+    body.innerHTML = `<div style="text-align:center;font-size:56px">${esc(p.emoji || "🎁")}</div><h3 style="font-size:24px;text-align:center">¿Canjear ${esc(p.nombre)}?</h3><p style="text-align:center">Usás <b>${pts(c.puntos)} puntos</b>${c.pagar ? ` y pagás <b>${pesos(c.pagar)}</b> al retirar` : ""}. Te quedan ${pts(disp - c.puntos)} puntos. Te damos un código para mostrar en la caja o decir al pedir. Vale ${esc(CFG.diasCanje)} días.</p>${c.pagar ? `<p class="mut" style="text-align:center;font-size:16px">Con ★ Plus lo canjeás 100% con puntos.</p>` : ""}<p class="err" id="cjErr"></p><button class="btn" id="cjOk">Sí, canjear</button><button class="btn alt" data-close>Ahora no</button>`;
     $("cjOk").onclick = async () => {
       $("cjOk").disabled = true;
       try {
         let code = codigoCanje();
         for (let i = 0; i < 3; i++) { const ex = await getDoc(doc(db, "canjes", code)).catch(() => null); if (!ex || !ex.exists()) break; code = codigoCanje(); }
         const vence = new Date(); vence.setDate(vence.getDate() + (CFG.diasCanje || 7)); vence.setHours(23, 59, 0, 0);
-        await setDoc(doc(db, "canjes", code), { tel: TEL, nombre: SOCIO?.nombre || "", premioId: p.id, premioNombre: p.nombre, puntos: p.puntos, estado: "pendiente", creado: serverTimestamp(), vence: Timestamp.fromDate(vence) });
-        body.innerHTML = `<h3 style="font-size:24px;text-align:center">¡Listo! 🎉</h3><p style="text-align:center">Tu código para <b>${esc(p.nombre)}</b>:</p><div class="code">${esc(code)}</div><p style="text-align:center">Mostralo en la caja o decilo al pedir por WhatsApp. Vale hasta el ${fechaCorta(vence)}. Lo tenés guardado en Inicio.</p><button class="btn" data-close>Entendido</button>`;
+        await setDoc(doc(db, "canjes", code), { tel: TEL, nombre: SOCIO?.nombre || "", premioId: p.id, premioNombre: p.nombre, puntos: c.puntos, pagar: c.pagar, estado: "pendiente", creado: serverTimestamp(), vence: Timestamp.fromDate(vence) });
+        body.innerHTML = `<h3 style="font-size:24px;text-align:center">¡Listo! 🎉</h3><p style="text-align:center">Tu código para <b>${esc(p.nombre)}</b>:</p><div class="code">${esc(code)}</div><p style="text-align:center">${c.pagar ? "Al retirar pagás " + pesos(c.pagar) + ". " : ""}Mostralo en la caja o decilo al pedir por WhatsApp. Vale hasta el ${fechaCorta(vence)}. Lo tenés guardado en Inicio.</p><button class="btn" data-close>Entendido</button>`;
         body.querySelectorAll("[data-close]").forEach(b => b.onclick = () => $("dCanje").close());
       } catch(err) { console.error(err); $("cjErr").textContent = "No se pudo canjear. Probá de nuevo."; $("cjOk").disabled = false; }
     };
@@ -392,9 +403,13 @@ function pedirCanje(id){
 
 function pintarNiveles(){
   const { nivel } = miNivel(), g = gasto12(SALDO?.gastoMes);
-  $("lvList").innerHTML = [...CFG.niveles].sort((a,b) => a.min - b.min).map(n => `<div class="lvcard" style="background:${esc(n.color)}${n.id === nivel.id ? ";outline:4px solid var(--ink);outline-offset:2px" : ""}"><div class="row"><h3 style="font-size:26px">${esc(n.nombre)}</h3><span>${n.id === nivel.id ? "Tu nivel" : n.min ? "desde " + pesos(n.min) : "al registrarte"}</span></div><ul>${(n.beneficios || []).map(b => `<li>${esc(b)}</li>`).join("")}</ul></div>`).join("") + `<p class="mut">En los últimos 12 meses compraste ${pesos(g)}.</p>`;
+  const P = CFG.plus || CONFIG_DEF.plus, plus = esPlus(SALDO);
+  const plusHtml = `<div class="lvcard" style="background:linear-gradient(135deg,${esc(P.color)},#1a1a1a)"><div class="row"><h3 style="font-size:26px">★ ${esc(P.nombre)}</h3><span>${plus ? "Activo hasta " + fechaCorta(SALDO.plusHasta) : pesos(P.precio) + " / mes"}</span></div><ul>${(P.beneficios || []).map(b => `<li>${esc(b)}</li>`).join("")}</ul>${plus ? "" : `<a class="btn" style="background:#fff;color:${esc(P.color)};text-align:center;text-decoration:none" target="_blank" rel="noopener" href="${esc(plusLink())}">Suscribirme</a>`}</div>`;
+  $("lvList").innerHTML = plusHtml + [...CFG.niveles].sort((a,b) => a.min - b.min).map(n => `<div class="lvcard" style="background:${esc(n.color)}${n.id === nivel.id ? ";outline:4px solid var(--ink);outline-offset:2px" : ""}"><div class="row"><h3 style="font-size:26px">${esc(n.nombre)}</h3><span>${n.id === nivel.id ? "Tu nivel" : n.min ? "desde " + pesos(n.min) : "al registrarte"}</span></div><ul>${(n.beneficios || []).map(b => `<li>${esc(b)}</li>`).join("")}</ul></div>`).join("") + `<p class="mut">En los últimos 12 meses compraste ${pesos(g)}.</p>`;
 }
 
+const plusLink = () => { const P = CFG.plus || CONFIG_DEF.plus; return /^https:\/\//.test(P.link || "") ? P.link : "https://wa.me/" + CFG.whatsapp + "?text=" + encodeURIComponent("Hola! Quiero suscribirme a " + P.nombre + ". Mi teléfono de socio es " + TEL); };
+$("plusAdBtn").onclick = () => irA("vNiveles");
 function irA(v){ show(v); document.querySelectorAll("nav.bt button").forEach(b => b.setAttribute("aria-current", b.dataset.v === v ? "page" : "false")); if (v === "vNiveles") pintarNiveles(); window.scrollTo(0, 0); }
 document.querySelectorAll("nav.bt button").forEach(b => b.onclick = () => irA(b.dataset.v));
 

@@ -9,6 +9,15 @@ service cloud.firestore {
     function isAdmin() { return isOwner() || (google() && exists(/databases/$(database)/documents/admins/$(email()))); }
     function ownsTel(tel) { return signed() && get(/databases/$(database)/documents/telUid/$(tel)).data.uid == request.auth.uid; }
     function ownsTelAfter(tel) { return signed() && getAfter(/databases/$(database)/documents/telUid/$(tel)).data.uid == request.auth.uid; }
+    function esPlus(tel) { return get(/databases/$(database)/documents/saldos/$(tel)).data.get('plusHasta', request.time) > request.time; }
+    // Lo que se descuenta tiene que coincidir con el premio: 100% puntos, o mitad y mitad en pizzas (Plus: 100% puntos).
+    function costoOk(d) {
+      let p = get(/databases/$(database)/documents/premios/$(d.premioId)).data;
+      return p.activo == true
+        && (p.get('nivelMin', '') != 'plus' || esPlus(d.tel))
+        && ((d.puntos == p.puntos && d.get('pagar', 0) == 0 && (p.get('tipo', 'puntos') != 'mixto' || esPlus(d.tel)))
+          || (p.get('tipo', 'puntos') == 'mixto' && d.puntos == p.mitad && d.pagar == p.puntos - p.mitad));
+    }
     function socioMail(tel, ver) { return tel + '.' + string(ver) + '@socios.tomasito.app'; }
 
     match /config/{d} { allow read: if true; allow write: if isAdmin(); }
@@ -70,10 +79,9 @@ service cloud.firestore {
     match /canjes/{c} {
       allow read: if isAdmin() || (resource != null && ownsTel(resource.data.tel));
       allow create: if signed() && ownsTel(request.resource.data.tel)
-        && request.resource.data.keys().hasOnly(['tel', 'nombre', 'premioId', 'premioNombre', 'puntos', 'estado', 'creado', 'vence'])
+        && request.resource.data.keys().hasOnly(['tel', 'nombre', 'premioId', 'premioNombre', 'puntos', 'pagar', 'estado', 'creado', 'vence'])
         && request.resource.data.estado == 'pendiente'
-        && get(/databases/$(database)/documents/premios/$(request.resource.data.premioId)).data.activo == true
-        && request.resource.data.puntos == get(/databases/$(database)/documents/premios/$(request.resource.data.premioId)).data.puntos
+        && costoOk(request.resource.data)
         && request.resource.data.puntos <= get(/databases/$(database)/documents/saldos/$(request.resource.data.tel)).data.puntos
         && request.resource.data.vence < request.time + duration.value(15, 'd');
       allow update, delete: if isAdmin();

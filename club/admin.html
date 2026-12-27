@@ -136,7 +136,7 @@ td.n,th.n{text-align:right}
     <div class="row"><div style="flex:0 0 90px"><label for="pfEmoji">Ícono</label><input id="pfEmoji" maxlength="4" value="🍕"></div><div style="flex:3"><label for="pfNom">Nombre</label><input id="pfNom"></div></div>
     <label for="pfDesc">Descripción corta (opcional)</label><input id="pfDesc" maxlength="60">
     <label for="pfProd">Producto de la carta (opcional)</label><input id="pfProd" list="prodList" placeholder="Escribí para buscar"><datalist id="prodList"></datalist>
-    <div class="row"><div><label for="pfPts">Puntos</label><input id="pfPts" inputmode="numeric"></div><div><label for="pfNivel">Nivel mínimo</label><select id="pfNivel"></select></div><div><label for="pfAct">Estado</label><select id="pfAct"><option value="1">Visible</option><option value="0">Oculto</option></select></div></div>
+    <div class="row"><div><label for="pfPts">Puntos</label><input id="pfPts" inputmode="numeric"></div><div><label for="pfNivel">Nivel mínimo</label><select id="pfNivel"></select></div><div><label for="pfTipo">Cómo se canjea</label><select id="pfTipo"><option value="puntos">100% con puntos</option><option value="mixto">Mitad puntos + mitad $ (Plus: 100% puntos)</option></select></div><div><label for="pfAct">Estado</label><select id="pfAct"><option value="1">Visible</option><option value="0">Oculto</option></select></div></div>
     <div class="row" style="margin-top:14px"><button class="btn" id="pfGuardar">Guardar</button><button class="btn sec" id="pfCancelar">Cancelar</button><button class="btn sec" id="pfBorrar" style="color:var(--red)">Borrar</button></div>
   </div>
 </section>
@@ -159,6 +159,11 @@ td.n,th.n{text-align:right}
     <p class="mut small" style="margin:6px 0">El nivel sale de lo comprado en los últimos 12 meses. El % es lo que vuelve en puntos.</p>
     <div id="aNiveles"></div>
     <div class="row"><div><label for="aVenc">Los puntos vencen tras (meses sin compras)</label><input id="aVenc" inputmode="numeric"></div><div><label for="aDias">Días de validez de un canje</label><input id="aDias" inputmode="numeric"></div><div><label for="aWa">WhatsApp del local</label><input id="aWa" inputmode="tel"></div></div>
+    <h3 style="margin-top:18px">★ Plan pago (Plus)</h3>
+    <div class="row"><div><label for="apNom">Nombre</label><input id="apNom"></div><div><label for="apPrecio">Precio por mes $</label><input id="apPrecio" inputmode="numeric"></div><div><label for="apMult">Multiplicador de puntos</label><input id="apMult" inputmode="decimal"></div></div>
+    <label for="apLink">Link de suscripción de Mercado Pago</label><input id="apLink" placeholder="https://www.mercadopago.com.ar/subscriptions/checkout?preapproval_plan_id=...">
+    <p class="mut small" style="margin:4px 0 0">Si lo dejás vacío, el botón “Suscribirme” abre WhatsApp con un mensaje para el local.</p>
+    <label for="apBen">Beneficios (uno por línea)</label><textarea id="apBen" rows="3"></textarea>
     <button class="btn" id="aGuardar" style="margin-top:14px">Guardar ajustes</button><span id="aMsg" class="small" style="margin-left:10px"></span>
   </div>
   <div class="card" id="aAdmins">
@@ -175,7 +180,7 @@ td.n,th.n{text-align:right}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script type="module">
-import { LISTO, auth, db, CONFIG_DEF, normTel, telEnTexto, normDni, idEnTexto, claveDni, mesKey, gasto12, nivelDe, pesos, pts, fechaCorta, esc } from "./fb.js";
+import { LISTO, auth, db, CONFIG_DEF, normTel, telEnTexto, normDni, idEnTexto, claveDni, esPlus, costoPremio, mesKey, gasto12, nivelDe, pesos, pts, fechaCorta, esc } from "./fb.js";
 import { GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, addDoc, collection, query, where, orderBy, limit, onSnapshot, runTransaction, serverTimestamp, Timestamp, writeBatch, increment } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
@@ -208,7 +213,7 @@ onAuthStateChanged(auth, async u => {
   await cargarConfig(); vista("vApp"); iniciar();
 });
 
-async function cargarConfig(){ const s = await getDoc(doc(db, "config", "club")); CFG = s.exists() ? { ...CONFIG_DEF, ...s.data() } : CONFIG_DEF; }
+async function cargarConfig(){ const s = await getDoc(doc(db, "config", "club")); CFG = s.exists() ? { ...CONFIG_DEF, ...s.data() } : CONFIG_DEF; CFG.plus = { ...CONFIG_DEF.plus, ...(CFG.plus || {}) }; }
 
 function iniciar(){
   unsub.push(onSnapshot(collection(db, "premios"), s => { PREMIOS = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => a.puntos - b.puntos); pintarPremios(); }));
@@ -263,16 +268,16 @@ async function sumarCompra({ tel, monto, fecha, local, ventaId, nombre }){
     if (v && v.exists()) return { repetida: true };
     const saldo = s.exists() ? { ...s.data(), gastoMes: { ...(s.data().gastoMes || {}) } } : { puntos: 0, gastoMes: {} };
     const movs = []; aplicarVencimiento(saldo, fecha, movs);
-    const { nivel } = nivelDe(CFG, gasto12(saldo.gastoMes, fecha));
-    const p = Math.round(monto * nivel.pct / 100);
+    const { nivel } = nivelDe(CFG, gasto12(saldo.gastoMes, fecha)), plus = esPlus(saldo, fecha), mult = plus ? (CFG.plus?.mult || 2) : 1;
+    const p = Math.round(monto * nivel.pct / 100 * mult);
     const mk = mesKey(fecha); saldo.gastoMes[mk] = Math.round((saldo.gastoMes[mk] || 0) + monto);
     const ult = saldo.ultimaCompra && saldo.ultimaCompra.toDate() > fecha ? saldo.ultimaCompra : Timestamp.fromDate(fecha);
     const extra = tel.startsWith("D") ? { dni: tel.slice(1), pendDni: true } : {};
     tx.set(sRef, { tel, ...extra, nombre: saldo.nombre || nombre || "", puntos: Math.round((saldo.puntos || 0) + p), gastoMes: saldo.gastoMes, ultimaCompra: ult, actualizado: serverTimestamp() }, { merge: true });
-    movs.push({ tipo: "compra", puntos: p, monto: Math.round(monto), fecha: Timestamp.fromDate(fecha), local, detalle: nivel.nombre + " " + nivel.pct + "%", ventaId: ventaId || "" });
+    movs.push({ tipo: "compra", puntos: p, monto: Math.round(monto), fecha: Timestamp.fromDate(fecha), local, detalle: nivel.nombre + " " + nivel.pct + "%" + (mult > 1 ? " ×" + mult + " Plus" : ""), ventaId: ventaId || "" });
     movs.forEach((m, i) => tx.set(i === movs.length - 1 && ventaId ? doc(db, "saldos", tel, "movs", ventaId) : doc(collection(db, "saldos", tel, "movs")), { ...m, por: ME.email }));
     if (vRef) tx.set(vRef, { tel, monto: Math.round(monto), fecha: Timestamp.fromDate(fecha), cargado: serverTimestamp() });
-    return { ok: true, puntos: p, nivel: nivel.nombre };
+    return { ok: true, puntos: p, nivel: nivel.nombre + (mult > 1 ? " ×" + mult + " Plus" : "") };
   });
 }
 async function ajustar(tel, puntos, detalle, tipo){
@@ -319,9 +324,9 @@ async function verCodigo(code){
   const c = await getDoc(doc(db, "canjes", code));
   if (!c.exists()) return msg(el, false, "No existe el código " + code + ".");
   const d = c.data(), venc = d.vence && d.vence.toMillis() < Date.now();
-  el.innerHTML = `<div><span class="code">${esc(code)}</span><br><b>${esc(d.premioNombre)}</b> · ${pts(d.puntos)} pts<br>${esc(d.nombre || "")} · ${fmtTel(d.tel)}<br><span class="mut">Pedido ${fechaCorta(d.creado)} · ${venc && d.estado === "pendiente" ? "VENCIDO" : esc(d.estado)}</span></div>` + (d.estado === "pendiente" && !venc ? `<div class="row" style="margin-top:10px"><button class="btn ok" id="cEnt">Entregar premio</button><button class="btn sec" id="cCan">Cancelar</button></div>` : "");
+  el.innerHTML = `<div><span class="code">${esc(code)}</span><br><b>${esc(d.premioNombre)}</b> · ${pts(d.puntos)} pts${d.pagar ? ` · <b style="color:var(--red)">cobrar ${pesos(d.pagar)}</b>` : ""}<br>${esc(d.nombre || "")} · ${fmtTel(d.tel)}<br><span class="mut">Pedido ${fechaCorta(d.creado)} · ${venc && d.estado === "pendiente" ? "VENCIDO" : esc(d.estado)}</span></div>` + (d.estado === "pendiente" && !venc ? `<div class="row" style="margin-top:10px"><button class="btn ok" id="cEnt">Entregar premio</button><button class="btn sec" id="cCan">Cancelar</button></div>` : "");
   if ($("cEnt")) {
-    $("cEnt").onclick = async () => { $("cEnt").disabled = true; try { const r = await entregarCanje(code); msg(el, true, "Entregado: " + r.premioNombre + ". Cobralo en Fudo con 100% de descuento."); abrirFicha(r.tel); } catch(err) { msg(el, false, err.message); } };
+    $("cEnt").onclick = async () => { $("cEnt").disabled = true; try { const r = await entregarCanje(code); msg(el, true, "Entregado: " + r.premioNombre + (r.pagar ? ". Cobrale " + pesos(r.pagar) + " (el resto con descuento en Fudo)." : ". Cobralo en Fudo con 100% de descuento.")); abrirFicha(r.tel); } catch(err) { msg(el, false, err.message); } };
     $("cCan").onclick = async () => { await cancelarCanje(code); verCodigo(code); };
   }
 }
@@ -335,7 +340,8 @@ async function abrirFicha(tel){
     const S = sa.exists() ? sa.data() : {}, So = so.exists() ? so.data() : null, g = gasto12(S.gastoMes), { nivel, siguiente, falta } = nivelDe(CFG, g);
     const pend = cj.docs.map(d => ({ id: d.id, ...d.data() })).filter(c => c.estado === "pendiente");
     el.innerHTML = `<div class="card"><div class="row" style="align-items:flex-start"><div style="flex:2"><h2 style="font-size:28px">${esc(So?.nombre || S.nombre || "Sin nombre")}</h2><div>${fmtTel(tel)} · <span class="pill" style="background:${esc(nivel.color)}">${esc(nivel.nombre)} ${nivel.pct}%</span> ${So ? "· Socio desde " + fechaCorta(So.creado) : tel.startsWith("D") ? '· <b>Compras con DNI</b>: se unen solas cuando el cliente se registre o complete su DNI' : '· <b>Todavía no se registró</b> (los puntos lo esperan)'}${So?.dni ? " · DNI " + Number(So.dni).toLocaleString("es-AR") : So ? " · <b>sin DNI</b>" : ""}${So?.cumple ? " · Cumple " + esc(So.cumple.slice(8,10) + "/" + So.cumple.slice(5,7)) : ""}</div><div class="mut small">Compró ${pesos(g)} en 12 meses${siguiente ? " · le faltan " + pesos(falta) + " para " + esc(siguiente.nombre) : ""}${S.ultimaCompra ? " · última compra " + fechaCorta(S.ultimaCompra) : ""}</div></div><div style="text-align:right"><div class="big">${pts(S.puntos || 0)}</div><div class="mut small">puntos</div></div></div>
-      ${pend.length ? `<h3 style="margin-top:14px;font-size:20px">Canjes para entregar</h3>` + pend.map(c => `<div class="row" style="margin-top:6px"><span><b class="code" style="font-size:22px">${esc(c.id)}</b> ${esc(c.premioNombre)} · ${pts(c.puntos)} pts</span><button class="btn ok" style="flex:0" data-ent="${esc(c.id)}">Entregar</button></div>`).join("") : ""}
+      <div class="row" style="margin-top:10px;align-items:center"><span>${esPlus(S) ? `<span class="pill" style="background:${esc(CFG.plus.color)}">★ ${esc(CFG.plus.nombre)}</span> hasta ${fechaCorta(S.plusHasta)}` : '<span class="mut">Sin Plus</span>'}</span>${tel.startsWith("D") ? "" : `<button class="btn sec" style="flex:0;white-space:nowrap" id="fxPlus">${esPlus(S) ? "Sumar 1 mes de Plus" : "Activar Plus (1 mes)"}</button>${esPlus(S) ? '<button class="btn sec" style="flex:0;white-space:nowrap" id="fxPlusOff">Quitar Plus</button>' : ""}`}</div>
+      ${pend.length ? `<h3 style="margin-top:14px;font-size:20px">Canjes para entregar</h3>` + pend.map(c => `<div class="row" style="margin-top:6px"><span><b class="code" style="font-size:22px">${esc(c.id)}</b> ${esc(c.premioNombre)} · ${pts(c.puntos)} pts${c.pagar ? " · cobrar " + pesos(c.pagar) : ""}</span><button class="btn ok" style="flex:0" data-ent="${esc(c.id)}">Entregar</button></div>`).join("") : ""}
       <div class="grid2" style="margin-top:14px">
         <form id="fxCompra"><b>Sumar compra</b><div class="row"><input id="fxMonto" inputmode="numeric" placeholder="Monto $" required><select id="fxLocal" style="flex:0 0 140px"><option>Washington</option><option>14 de Julio</option></select><button class="btn" style="flex:0">Sumar</button></div></form>
         <form id="fxAjuste"><b>Ajustar puntos</b><div class="row"><input id="fxPts" inputmode="numeric" placeholder="+500 o -500" required><input id="fxMot" placeholder="Motivo" required><button class="btn sec" style="flex:0">Aplicar</button></div></form>
@@ -344,9 +350,11 @@ async function abrirFicha(tel){
       <div class="row" style="margin-top:10px">${tu.exists() && !tu.data().reset ? '<button class="btn sec" id="fxReset" style="flex:0;white-space:nowrap">Habilitar PIN nuevo</button>' : tu.exists() ? '<span class="mut small">PIN habilitado para cambiar: el cliente tiene que tocar “Hacerme socio”.</span>' : ""}${CFG.niveles.some(n => n.id === "oro") && nivel.id === "oro" ? '<button class="btn sec" id="fxCumple" style="flex:0;white-space:nowrap">Dar regalo de cumpleaños</button>' : ""}</div>
       <h3 style="margin-top:14px;font-size:20px">Movimientos</h3>
       <table>${mv.docs.map(d => d.data()).map(m => `<tr><td>${fechaCorta(m.fecha)}</td><td>${esc(m.tipo)}${m.local ? " · " + esc(m.local) : ""}<br><span class="mut small">${m.monto ? pesos(m.monto) + " · " : ""}${esc(m.detalle || "")}</span></td><td class="n"><b style="color:${m.puntos >= 0 ? "var(--ok)" : "var(--red)"}">${m.puntos >= 0 ? "+" : ""}${pts(m.puntos)}</b></td></tr>`).join("") || '<tr><td class="mut">Sin movimientos.</td></tr>'}</table></div>`;
-    el.querySelectorAll("[data-ent]").forEach(b => b.onclick = async () => { b.disabled = true; try { const r = await entregarCanje(b.dataset.ent); pinta(); msg($("fxMsg"), true, "Entregado: " + r.premioNombre + ". Cobralo en Fudo con 100% de descuento."); } catch(err) { msg($("fxMsg"), false, err.message); b.disabled = false; } });
+    el.querySelectorAll("[data-ent]").forEach(b => b.onclick = async () => { b.disabled = true; try { const r = await entregarCanje(b.dataset.ent); await pinta(); msg($("fxMsg"), true, "Entregado: " + r.premioNombre + (r.pagar ? ". Cobrale " + pesos(r.pagar) + "." : ". Cobralo en Fudo con 100% de descuento.")); } catch(err) { msg($("fxMsg"), false, err.message); b.disabled = false; } });
     $("fxCompra").onsubmit = async e => { e.preventDefault(); const m = Number($("fxMonto").value.replace(/\D/g, "")); if (!m) return; try { const r = await sumarCompra({ tel, monto: m, local: $("fxLocal").value, nombre: So?.nombre }); await pinta(); msg($("fxMsg"), true, "Sumados " + pts(r.puntos) + " puntos (" + r.nivel + ")."); } catch(err) { msg($("fxMsg"), false, err.message); } };
     $("fxAjuste").onsubmit = async e => { e.preventDefault(); const p = parseInt($("fxPts").value.replace(/[^\d-]/g, ""), 10); if (!p) return; try { await ajustar(tel, p, $("fxMot").value.trim()); await pinta(); msg($("fxMsg"), true, "Ajuste aplicado."); } catch(err) { msg($("fxMsg"), false, err.message); } };
+    if ($("fxPlus")) $("fxPlus").onclick = async () => { const base = esPlus(S) ? S.plusHasta.toDate() : new Date(); base.setMonth(base.getMonth() + 1); await setDoc(doc(db, "saldos", tel), { tel, plusHasta: Timestamp.fromDate(base) }, { merge: true }); await pinta(); msg($("fxMsg"), true, "Plus activo hasta el " + fechaCorta(base) + "."); };
+    if ($("fxPlusOff")) $("fxPlusOff").onclick = async () => { await setDoc(doc(db, "saldos", tel), { plusHasta: Timestamp.fromDate(new Date()) }, { merge: true }); await pinta(); msg($("fxMsg"), true, "Plus quitado."); };
     if ($("fxReset")) $("fxReset").onclick = async () => { await updateDoc(doc(db, "telUid", tel), { reset: true, ver: (tu.data().ver || 1) + 1 }); await pinta(); msg($("fxMsg"), true, "Listo. Decile que entre en Club Tomasito, toque “Hacerme socio” con su teléfono y elija un PIN nuevo. Sus puntos se mantienen."); };
     if ($("fxCumple")) $("fxCumple").onclick = async () => { const v = prompt("¿Cuántos puntos de regalo?", "5000"); const p = parseInt(v, 10); if (p > 0) { await ajustar(tel, p, "Regalo de cumpleaños", "regalo"); await pinta(); msg($("fxMsg"), true, "Regalo cargado."); } };
   };
@@ -358,7 +366,7 @@ function pintarPendientes(list){
   list.sort((a,b) => (a.creado?.seconds||0) - (b.creado?.seconds||0));
   const vig = list.filter(c => !c.vence || c.vence.toMillis() > Date.now());
   $("nPend").textContent = vig.length ? "(" + vig.length + ")" : "";
-  $("pendTabla").innerHTML = list.length ? `<table><tr><th>Código</th><th>Premio</th><th>Cliente</th><th>Vence</th><th></th></tr>${list.map(c => { const v = c.vence && c.vence.toMillis() < Date.now(); return `<tr><td class="code" style="font-size:20px">${esc(c.id)}</td><td>${esc(c.premioNombre)}<br><span class="mut small">${pts(c.puntos)} pts</span></td><td>${esc(c.nombre)}<br><span class="mut small">${fmtTel(c.tel)}</span></td><td>${v ? '<b style="color:var(--red)">Vencido</b>' : fechaCorta(c.vence)}</td><td>${v ? `<button class="btn sec" data-can="${esc(c.id)}">Quitar</button>` : `<button class="btn ok" data-ent="${esc(c.id)}">Entregar</button>`}</td></tr>`; }).join("")}</table>` : '<p class="mut">No hay canjes pendientes.</p>';
+  $("pendTabla").innerHTML = list.length ? `<table><tr><th>Código</th><th>Premio</th><th>Cliente</th><th>Vence</th><th></th></tr>${list.map(c => { const v = c.vence && c.vence.toMillis() < Date.now(); return `<tr><td class="code" style="font-size:20px">${esc(c.id)}</td><td>${esc(c.premioNombre)}<br><span class="mut small">${pts(c.puntos)} pts${c.pagar ? " · cobrar " + pesos(c.pagar) : ""}</span></td><td>${esc(c.nombre)}<br><span class="mut small">${fmtTel(c.tel)}</span></td><td>${v ? '<b style="color:var(--red)">Vencido</b>' : fechaCorta(c.vence)}</td><td>${v ? `<button class="btn sec" data-can="${esc(c.id)}">Quitar</button>` : `<button class="btn ok" data-ent="${esc(c.id)}">Entregar</button>`}</td></tr>`; }).join("")}</table>` : '<p class="mut">No hay canjes pendientes.</p>';
   $("pendTabla").querySelectorAll("[data-ent]").forEach(b => b.onclick = async () => { b.disabled = true; try { await entregarCanje(b.dataset.ent); pintarEntregados(); } catch(err) { alert(err.message); b.disabled = false; } });
   $("pendTabla").querySelectorAll("[data-can]").forEach(b => b.onclick = () => cancelarCanje(b.dataset.can));
 }
@@ -449,23 +457,24 @@ $("fManual").onsubmit = async e => {
 const SUGERIDOS = [
   { emoji: "🍨", nombre: "Helado Casatta", prod: "109", nivelMin: "" },
   { emoji: "🍺", nombre: "Pinta de cerveza artesanal", prod: "91", nivelMin: "", desc: "Para tomar en el local" },
-  { emoji: "🍕", nombre: "Media Muzzarella", prod: "1", nivelMin: "" },
-  { emoji: "🍕", nombre: "Muzzarella grande", prod: "6", nivelMin: "" },
-  { emoji: "🧅", nombre: "Fugazzeta grande", prod: "39", nivelMin: "plata" },
+  { emoji: "🍕", nombre: "Media Muzzarella", prod: "1", nivelMin: "", tipo: "mixto" },
+  { emoji: "🍕", nombre: "Muzzarella grande", prod: "6", nivelMin: "", tipo: "mixto" },
+  { emoji: "🧅", nombre: "Fugazzeta grande", prod: "39", nivelMin: "plata", tipo: "mixto" },
   { emoji: "🍻", nombre: "Jarra de cerveza artesanal", prod: "92", nivelMin: "plata", desc: "Para tomar en el local" },
-  { emoji: "🤤", nombre: "Pizza Rellena Clásica", prod: "57", nivelMin: "oro" }
+  { emoji: "🤤", nombre: "Pizza Rellena Clásica", prod: "57", nivelMin: "oro", tipo: "mixto" }
 ];
 function pintarPremios(){
   const nv = id => CFG.niveles.find(n => n.id === id);
   $("pVacio").hidden = !!PREMIOS.length;
-  $("pTabla").innerHTML = PREMIOS.length ? `<table><tr><th></th><th>Premio</th><th class="n">Puntos</th><th>Nivel</th><th>Carta</th><th></th></tr>${PREMIOS.map(p => { const pr = p.prod && PROD[p.prod]; const dif = pr && pr.precio && pr.precio !== p.puntos; return `<tr style="${p.activo ? "" : "opacity:.5"}"><td style="font-size:26px">${esc(p.emoji || "🎁")}</td><td><b>${esc(p.nombre)}</b>${p.activo ? "" : " (oculto)"}<br><span class="mut small">${esc(p.desc || "")}</span></td><td class="n">${pts(p.puntos)}</td><td>${p.nivelMin ? `<span class="pill" style="background:${esc(nv(p.nivelMin)?.color || "#999")}">${esc(nv(p.nivelMin)?.nombre || p.nivelMin)}</span>` : "Todos"}</td><td class="small">${pr ? pesos(pr.precio) + (dif ? ' <b style="color:var(--red)">≠</b>' : "") : "–"}</td><td><button class="btn sec" data-ed="${esc(p.id)}">Editar</button></td></tr>`; }).join("")}</table>` : '<p class="mut">Todavía no hay premios.</p>';
+  $("pTabla").innerHTML = PREMIOS.length ? `<table><tr><th></th><th>Premio</th><th class="n">Puntos</th><th>Nivel</th><th>Carta</th><th></th></tr>${PREMIOS.map(p => { const pr = p.prod && PROD[p.prod]; const dif = pr && pr.precio && pr.precio !== p.puntos; return `<tr style="${p.activo ? "" : "opacity:.5"}"><td style="font-size:26px">${esc(p.emoji || "🎁")}</td><td><b>${esc(p.nombre)}</b>${p.activo ? "" : " (oculto)"}<br><span class="mut small">${esc(p.desc || "")}</span></td><td class="n">${pts(p.puntos)}</td><td>${p.nivelMin === "plus" ? `<span class="pill" style="background:${esc(CFG.plus.color)}">Plus</span>` : p.nivelMin ? `<span class="pill" style="background:${esc(nv(p.nivelMin)?.color || "#999")}">${esc(nv(p.nivelMin)?.nombre || p.nivelMin)}</span>` : "Todos"}<br><span class="mut small">${p.tipo === "mixto" ? "½ pts + ½ $" : "100% pts"}</span></td><td class="small">${pr ? pesos(pr.precio) + (dif ? ' <b style="color:var(--red)">≠</b>' : "") : "–"}</td><td><button class="btn sec" data-ed="${esc(p.id)}">Editar</button></td></tr>`; }).join("")}</table>` : '<p class="mut">Todavía no hay premios.</p>';
   $("pTabla").querySelectorAll("[data-ed]").forEach(b => b.onclick = () => editarPremio(b.dataset.ed));
 }
 let EDIT = null;
 function editarPremio(id){
   const p = id ? PREMIOS.find(x => x.id === id) : { emoji: "🍕", nombre: "", desc: "", puntos: "", nivelMin: "", activo: true, prod: "" };
   EDIT = id || null; $("pForm").hidden = false; $("pfTit").textContent = id ? "Editar premio" : "Nuevo premio"; $("pfBorrar").hidden = !id;
-  $("pfNivel").innerHTML = '<option value="">Todos los niveles</option>' + CFG.niveles.filter(n => n.min > 0).map(n => `<option value="${esc(n.id)}">Desde ${esc(n.nombre)}</option>`).join("");
+  $("pfNivel").innerHTML = '<option value="">Todos los niveles</option>' + CFG.niveles.filter(n => n.min > 0).map(n => `<option value="${esc(n.id)}">Desde ${esc(n.nombre)}</option>`).join("") + '<option value="plus">Solo Plus</option>';
+  $("pfTipo").value = p.tipo || "puntos";
   $("pfEmoji").value = p.emoji || ""; $("pfNom").value = p.nombre; $("pfDesc").value = p.desc || ""; $("pfPts").value = p.puntos; $("pfNivel").value = p.nivelMin || ""; $("pfAct").value = p.activo ? "1" : "0";
   $("pfProd").value = p.prod && PROD[p.prod] ? p.prod + " · " + PROD[p.prod].nombre + " · " + pesos(PROD[p.prod].precio) : "";
   $("pForm").scrollIntoView({ behavior: "smooth" });
@@ -474,14 +483,15 @@ $("pfProd").onchange = () => { const k = $("pfProd").value.split(" · ")[0]; if 
 $("pNuevo").onclick = () => editarPremio(null);
 $("pfCancelar").onclick = () => $("pForm").hidden = true;
 $("pfGuardar").onclick = async () => {
-  const d = { emoji: $("pfEmoji").value.trim() || "🎁", nombre: $("pfNom").value.trim(), desc: $("pfDesc").value.trim(), puntos: parseInt($("pfPts").value.replace(/\D/g, ""), 10) || 0, nivelMin: $("pfNivel").value, activo: $("pfAct").value === "1", prod: PROD[$("pfProd").value.split(" · ")[0]] ? $("pfProd").value.split(" · ")[0] : "" };
+  const d = { emoji: $("pfEmoji").value.trim() || "🎁", nombre: $("pfNom").value.trim(), desc: $("pfDesc").value.trim(), puntos: parseInt($("pfPts").value.replace(/\D/g, ""), 10) || 0, nivelMin: $("pfNivel").value, activo: $("pfAct").value === "1", tipo: $("pfTipo").value, prod: PROD[$("pfProd").value.split(" · ")[0]] ? $("pfProd").value.split(" · ")[0] : "" };
   if (!d.nombre || !d.puntos) return alert("Completá nombre y puntos.");
+  d.mitad = Math.round(d.puntos / 2);
   if (EDIT) await setDoc(doc(db, "premios", EDIT), d); else await addDoc(collection(db, "premios"), d);
   $("pForm").hidden = true;
 };
 $("pfBorrar").onclick = async () => { if (EDIT && confirm("¿Borrar este premio?")) { await deleteDoc(doc(db, "premios", EDIT)); $("pForm").hidden = true; } };
-$("pSugeridos").onclick = async () => { const b = writeBatch(db); SUGERIDOS.forEach(s => { const pr = PROD[s.prod]; b.set(doc(collection(db, "premios")), { emoji: s.emoji, nombre: s.nombre, desc: s.desc || "", puntos: pr ? pr.precio : 0, nivelMin: s.nivelMin, activo: !!(pr && pr.precio && pr.activo), prod: pr ? s.prod : "" }); }); await b.commit(); };
-$("pPrecios").onclick = async () => { let n = 0; for (const p of PREMIOS) { const pr = p.prod && PROD[p.prod]; if (pr && pr.precio && pr.precio !== p.puntos) { await updateDoc(doc(db, "premios", p.id), { puntos: pr.precio }); n++; } } alert(n ? "Actualizados " + n + " premios con el precio de la carta." : "Ya estaban todos al día."); };
+$("pSugeridos").onclick = async () => { const b = writeBatch(db); SUGERIDOS.forEach(s => { const pr = PROD[s.prod], pu = pr ? pr.precio : 0; b.set(doc(collection(db, "premios")), { emoji: s.emoji, nombre: s.nombre, desc: s.desc || "", puntos: pu, mitad: Math.round(pu / 2), tipo: s.tipo || "puntos", nivelMin: s.nivelMin, activo: !!(pr && pr.precio && pr.activo), prod: pr ? s.prod : "" }); }); await b.commit(); };
+$("pPrecios").onclick = async () => { let n = 0; for (const p of PREMIOS) { const pr = p.prod && PROD[p.prod]; if (pr && pr.precio && pr.precio !== p.puntos) { await updateDoc(doc(db, "premios", p.id), { puntos: pr.precio, mitad: Math.round(pr.precio / 2) }); n++; } } alert(n ? "Actualizados " + n + " premios con el precio de la carta." : "Ya estaban todos al día."); };
 
 // ---------- socios ----------
 async function pintarSocios(){
@@ -504,12 +514,14 @@ async function pintarSocios(){
 // ---------- ajustes ----------
 function pintarAjustes(){
   $("aNiveles").innerHTML = CFG.niveles.map((n, i) => `<div class="row" style="align-items:flex-end;border-bottom:1px solid var(--line);padding-bottom:10px"><div><label>Nombre</label><input data-n="${i}" data-k="nombre" value="${esc(n.nombre)}"></div><div><label>Desde $ (12 meses)</label><input data-n="${i}" data-k="min" inputmode="numeric" value="${n.min}" ${i === 0 ? "disabled" : ""}></div><div><label>% en puntos</label><input data-n="${i}" data-k="pct" inputmode="decimal" value="${n.pct}"></div><div style="flex:0 0 70px"><label>Color</label><input type="color" data-n="${i}" data-k="color" value="${esc(n.color)}" style="padding:2px;height:44px"></div><div style="flex:100%"><label>Beneficios (uno por línea)</label><textarea data-n="${i}" data-k="beneficios" rows="2">${esc((n.beneficios || []).join("\n"))}</textarea></div></div>`).join("");
+  const P = { ...CONFIG_DEF.plus, ...(CFG.plus || {}) }; $("apNom").value = P.nombre; $("apPrecio").value = P.precio; $("apMult").value = P.mult; $("apLink").value = P.link || ""; $("apBen").value = (P.beneficios || []).join("\n");
   $("aVenc").value = CFG.vencMeses; $("aDias").value = CFG.diasCanje; $("aWa").value = CFG.whatsapp;
   if (ME.dueno) pintarAdmins();
 }
 $("aGuardar").onclick = async () => {
   const niveles = CFG.niveles.map((n, i) => { const g = k => document.querySelector(`[data-n="${i}"][data-k="${k}"]`).value; return { ...n, nombre: g("nombre").trim() || n.nombre, min: i === 0 ? 0 : Number(g("min").replace(/\D/g, "")) || 0, pct: Number(g("pct").replace(",", ".")) || 0, color: g("color"), beneficios: g("beneficios").split("\n").map(s => s.trim()).filter(Boolean) }; });
-  const c = { niveles, vencMeses: Number($("aVenc").value) || 12, diasCanje: Number($("aDias").value) || 7, whatsapp: $("aWa").value.replace(/\D/g, "") || CONFIG_DEF.whatsapp };
+  const plus = { ...CONFIG_DEF.plus, ...(CFG.plus || {}), nombre: $("apNom").value.trim() || CONFIG_DEF.plus.nombre, precio: Number($("apPrecio").value.replace(/\D/g, "")) || 0, mult: Number($("apMult").value.replace(",", ".")) || 1, link: $("apLink").value.trim(), beneficios: $("apBen").value.split("\n").map(s => s.trim()).filter(Boolean) };
+  const c = { plus, niveles, vencMeses: Number($("aVenc").value) || 12, diasCanje: Number($("aDias").value) || 7, whatsapp: $("aWa").value.replace(/\D/g, "") || CONFIG_DEF.whatsapp };
   await setDoc(doc(db, "config", "club"), c); CFG = { ...CONFIG_DEF, ...c }; $("aMsg").textContent = "Guardado ✓"; setTimeout(() => $("aMsg").textContent = "", 2500);
 };
 async function pintarAdmins(){
