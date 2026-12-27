@@ -293,6 +293,7 @@ $("salir").onclick = () => signOut(auth);
 onAuthStateChanged(auth, u => {
   unsub.forEach(f => f()); unsub = [];
   if (!u) { TEL = ""; $("salir").hidden = true; $("nav").hidden = true; show("vEntrada"); return; }
+  try { localStorage.setItem("clubYaSocio", "1"); } catch(e) {}
   const tel = (u.email || "").split(".")[0];
   if (!REGISTRANDO) entrar(tel);
 });
@@ -416,7 +417,10 @@ $("plusAdBtn").onclick = () => irA("vNiveles");
 function irA(v){ show(v); document.querySelectorAll("nav.bt button").forEach(b => b.setAttribute("aria-current", b.dataset.v === v ? "page" : "false")); if (v === "vNiveles") pintarNiveles(); window.scrollTo(0, 0); }
 document.querySelectorAll("nav.bt button").forEach(b => b.onclick = () => irA(b.dataset.v));
 
-if (/registro|socio/.test(location.hash)) tab(true);
+// Pestaña inicial: registro para quien viene por primera vez o toca "Hacerme socio"; entrar para quien ya es socio.
+const yaSocio = () => { try { return localStorage.getItem("clubYaSocio") === "1"; } catch(e) { return false; } };
+const elegirTab = () => tab(/registro/.test(location.hash) ? true : /entrar/.test(location.hash) ? false : !yaSocio());
+elegirTab(); window.addEventListener("hashchange", elegirTab);
 if (LISTO) cargarConfig(); else { show("vEntrada"); $("fEntrar").innerHTML = $("fRegistro").innerHTML = "<p style=\"text-align:center\"><b>El Club abre muy pronto.</b><br>Mientras tanto, seguí diciendo tu teléfono al pedir: tus compras ya van a sumar.</p>"; }
 </script>
 </body>
