@@ -78,6 +78,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 .lvcard ul{margin:8px 0 0;padding-left:20px}
 .chip{display:inline-block;background:var(--paper);border-radius:999px;padding:2px 10px;font-size:15px;font-weight:700}
 .load{text-align:center;padding:60px 0}
+.pausa{background:var(--red,#cf0a2c);color:#fff;border-radius:10px;padding:12px 14px;margin:0 0 14px;font-size:17px;line-height:1.35}
 </style>
 </head>
 <body>
@@ -92,6 +93,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 
   <!-- ===== Entrada ===== -->
   <section id="vEntrada" hidden>
+    <div class="pausa" id="pausaE" hidden></div>
     <div class="hero-lv" id="heroLv"></div>
     <p style="font-size:21px">Comés hoy y <b>ya sumás para la próxima</b>. Decí tu teléfono o DNI al pagar y canjeá tus puntos por <b>helado, cerveza o pizza</b>. Es gratis y te anotás en 30 segundos.</p>
     <div class="tabs2" role="tablist">
@@ -128,6 +130,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 
   <!-- ===== Inicio ===== -->
   <section id="vInicio" hidden>
+    <div class="pausa" id="pausaI" hidden></div>
     <div class="socio" id="tarjeta">
       <div class="lvl" id="sLv">Socio Bronce</div>
       <div class="nm" id="sNom"></div>
@@ -214,6 +217,8 @@ import { doc, getDoc, onSnapshot, collection, query, where, orderBy, limit, writ
 const $ = id => document.getElementById(id);
 let REGISTRANDO = false, REINTENTOS = 0;
 let CFG = CONFIG_DEF, TEL = "", SOCIO = null, SALDO = null, SALDO_DNI = null, dniUnsub = null, PREMIOS = [], CANJES = [], unsub = [];
+const inicioTxt = () => { const d = String(CFG.autoDesde || "2027-01-01").split("-"); return +d[2] + "/" + +d[1] + "/" + d[0]; };
+const enPausa = () => new Date() < new Date(String(CFG.autoDesde || "2027-01-01") + "T00:00:00-03:00");
 
 document.querySelectorAll("dialog [data-close]").forEach(b => b.onclick = () => b.closest("dialog").close());
 const show = id => { ["cargando","vEntrada","vInicio","vTienda","vMovs","vNiveles"].forEach(v => $(v).hidden = v !== id); };
@@ -222,21 +227,48 @@ const show = id => { ["cargando","vEntrada","vInicio","vTienda","vMovs","vNivele
 async function cargarConfig(){
   try { const s = await getDoc(doc(db, "config", "club")); if (s.exists()) CFG = { ...CONFIG_DEF, ...s.data() }; CFG.plus = { ...CONFIG_DEF.plus, ...(CFG.plus || {}) }; CFG.referidos = { ...CONFIG_DEF.referidos, ...(CFG.referidos || {}) }; } catch(e) {}
   const lemas = ["Desde el primer pedido", "Sumás más rápido", "Sumás a full + regalo de cumple"];
+  for (const id of ["pausaE", "pausaI"]) { $(id).hidden = !enPausa(); $(id).innerHTML = "🎉 <b>Arrancamos el " + inicioTxt() + "</b>. Registrate ahora y desde ese día cada compra te suma puntos."; }
   $("heroLv").innerHTML = [...CFG.niveles].sort((a,b) => a.min - b.min).map((n, i) => `<div style="background:${esc(n.color)}"><b>${esc(n.nombre)}</b>${esc(lemas[i] || "")}</div>`).join("");
   $("olvWa").href = "https://wa.me/" + CFG.whatsapp + "?text=" + encodeURIComponent("Hola! Soy socio del Club Tomasito y me olvidé el PIN. Mi teléfono es: ");
   const ns = [...CFG.niveles].sort((a,b) => a.min - b.min);
-  $("basesTxt").innerHTML = `<ul style="padding-left:20px">
-    <li>Es gratis. Te registrás con tu teléfono y un PIN.</li>
-    <li>Suman las compras en los locales de Pizzería Tomasito, por la tienda online y por WhatsApp, cuando das tu teléfono o tu DNI al pedir o pagar. No suman los pedidos por PedidosYa ni Rappi.</li>
-    <li>Cada compra devuelve en puntos un porcentaje según tu nivel: ${ns.map(n => esc(n.nombre) + " " + esc(n.pct) + "%").join(", ")}. 1 punto equivale a $1 para canjear por los premios de la tienda.</li>
-    <li>Tu nivel se calcula con lo que compraste en los últimos 12 meses: ${ns.map(n => esc(n.nombre) + (n.min ? " desde " + pesos(n.min) : " al registrarte")).join(", ")}.</li>
-    <li>Los puntos vencen si pasan ${esc(CFG.vencMeses)} meses sin compras.</li>
-    <li>Bebidas, helados y snacks se canjean 100% con puntos. Las pizzas se canjean con la mitad en puntos y la otra mitad en pesos, salvo para socios ${esc((CFG.plus || CONFIG_DEF.plus).nombre)}, que las canjean 100% con puntos.</li>
-    <li>${esc((CFG.plus || CONFIG_DEF.plus).nombre)} es una suscripción mensual opcional que se paga por Mercado Pago y se puede cancelar cuando quieras. Sus beneficios valen mientras la suscripción esté al día.</li>
-    <li>Algunos días puede haber promos de puntos multiplicados; se anuncian en esta página.</li>
-    <li>Si invitás a un amigo con tu link, cuando se registra y hace su primera compra ganan puntos los dos. No vale invitarse a uno mismo.</li>
-    <li>Al canjear se genera un código que vale ${esc(CFG.diasCanje)} días. Mostralo en la caja o decilo al pedir. Los puntos se descuentan cuando se entrega el premio.</li>
-    <li>Los puntos no se cambian por dinero ni se transfieren. Pizzería Tomasito puede modificar premios, niveles y estas bases avisando en esta página.</li></ul>`;
+  const PL = CFG.plus || CONFIG_DEF.plus, wa = "WhatsApp al " + String(CFG.whatsapp).replace(/^549/, "");
+  const sec = (t, items) => `<h4 style="margin:14px 0 4px;font-size:18px">${t}</h4><ul style="padding-left:20px;margin:0">${items.map(i => `<li>${i}</li>`).join("")}</ul>`;
+  $("basesTxt").innerHTML =
+    sec("1. Quién organiza y desde cuándo", [
+      "El Club Tomasito es el programa de beneficios de Pizzería Tomasito (Washington 486, Villa Mitre, y 14 de Julio 4201, Patagonia, Bahía Blanca).",
+      "Ya te podés registrar. <b>Las compras empiezan a sumar puntos desde el " + inicioTxt() + "</b>.",
+      "El club no tiene fecha de fin. Si algún día termina, lo avisamos acá con 30 días de anticipación y durante ese plazo podés canjear tus puntos."]) +
+    sec("2. Cómo te registrás", [
+      "Es gratis. Te registrás con tu nombre, teléfono, DNI y un PIN. Una cuenta por persona.",
+      "Para participar tenés que ser mayor de 18 años.",
+      "Tu PIN es personal: no lo compartas. Si lo olvidás, te ayudamos por " + esc(wa) + "."]) +
+    sec("3. Cómo sumás puntos", [
+      "Suman las compras en los locales, en la tienda online y por WhatsApp o teléfono, cuando das tu teléfono o tu DNI al pedir o pagar. No suman los pedidos hechos por PedidosYa ni Rappi.",
+      "Los puntos se calculan sobre el total pagado: " + ns.map(n => esc(n.nombre) + ", cada $1.000 = " + pts(10 * n.pct) + " puntos").join("; ") + ".",
+      "Si una compra se anula o se devuelve, se descuentan los puntos que había sumado.",
+      "Algunos días puede haber puntos multiplicados. Siempre se anuncian en esta página antes de empezar.",
+      "Si invitás a un amigo con tu link, cuando se registra y hace su primera compra ganan puntos los dos. No vale invitarse a uno mismo."]) +
+    sec("4. Niveles y vencimiento", [
+      "Tu nivel depende de lo que compraste en los últimos 12 meses: " + ns.map(n => esc(n.nombre) + (n.min ? " desde " + pesos(n.min) : " al registrarte")).join(", ") + ".",
+      "Los puntos vencen si pasan " + esc(CFG.vencMeses) + " meses sin que hagas ninguna compra. Cada compra renueva el plazo de todos tus puntos."]) +
+    sec("5. Canjes", [
+      "1 punto equivale a $1 para canjear premios de la tienda del club. Los puntos no son dinero: no se cambian por efectivo, no se transfieren y no dan vuelto.",
+      "Bebidas, helados y snacks se canjean 100% con puntos. Las pizzas se canjean con la mitad en puntos y la otra mitad en pesos, salvo para socios " + esc(PL.nombre) + ", que las canjean 100% con puntos.",
+      "Al canjear se genera un código que vale " + esc(CFG.diasCanje) + " días. Los puntos se descuentan recién cuando te entregamos el premio; si el código vence, no perdés nada.",
+      "Los premios están sujetos a disponibilidad. Si alguno se agota, te ofrecemos otro de igual valor o lo canjeás más adelante."]) +
+    sec("6. " + esc(PL.nombre) + " (opcional, pago)", [
+      "Es una suscripción mensual de " + pesos(PL.precio) + " (precio final) que se cobra por Mercado Pago. Sus beneficios se muestran en la pestaña Niveles.",
+      "La podés cancelar cuando quieras, sin costo, desde tu cuenta de Mercado Pago (Suscripciones) o escribiéndonos por " + esc(wa) + ". Los beneficios siguen hasta el final del mes ya pagado y los puntos que ganaste son tuyos.",
+      "Tenés 10 días corridos desde que te suscribís para arrepentirte y te devolvemos todo lo pagado.",
+      "Si cambia el precio, te avisamos con 30 días de anticipación, antes del próximo cobro."]) +
+    sec("7. Cambios y uso indebido", [
+      "Podemos cambiar premios, niveles o estas bases avisando en esta página con al menos 15 días de anticipación. Los cambios nunca te quitan los puntos que ya ganaste.",
+      "Si detectamos cuentas falsas, compras inventadas o autorreferidos, podemos anular los puntos obtenidos de esa forma."]) +
+    sec("8. Tus datos", [
+      "Usamos tu nombre, teléfono, DNI, cumpleaños y tus compras solo para el club: sumar puntos, mostrarte tu saldo, entregarte premios y avisarte por WhatsApp de tus puntos, vencimientos o tu regalo de cumple. No vendemos ni compartimos tus datos con terceros.",
+      "Los datos se guardan en los servidores de Google Firebase. Podés pedir verlos, corregirlos o borrar tu cuenta cuando quieras por " + esc(wa) + ". Si no querés recibir avisos, decínoslo y no te escribimos más.",
+      "El titular de los datos personales tiene la facultad de ejercer el derecho de acceso a los mismos en forma gratuita a intervalos no inferiores a seis meses, salvo que se acredite un interés legítimo al efecto, conforme lo establecido en el artículo 14, inciso 3 de la Ley N° 25.326.",
+      "LA AGENCIA DE ACCESO A LA INFORMACIÓN PÚBLICA, en su carácter de Órgano de Control de la Ley N° 25.326, tiene la atribución de atender las denuncias y reclamos que interpongan quienes resulten afectados en sus derechos por incumplimiento de las normas vigentes en materia de protección de datos personales."]);
 }
 
 // ---------- entrada ----------
@@ -420,7 +452,7 @@ function pedirCanje(id){
 function pintarNiveles(){
   const { nivel } = miNivel(), g = gasto12(SALDO?.gastoMes);
   const P = CFG.plus || CONFIG_DEF.plus, plus = esPlus(SALDO);
-  const plusHtml = `<div class="lvcard" style="background:linear-gradient(135deg,${esc(P.color)},#7a0016)"><div class="row"><h3 style="font-size:26px">★ ${esc(P.nombre)}</h3><span>${plus ? "Activo hasta " + fechaCorta(SALDO.plusHasta) : pesos(P.precio) + " / mes"}</span></div><ul>${(P.beneficios || []).map(b => `<li>${esc(b)}</li>`).join("")}</ul>${plus ? "" : `<a class="btn" style="background:#fff;color:${esc(P.color)};text-align:center;text-decoration:none" target="_blank" rel="noopener" href="${esc(plusLink())}">Suscribirme</a>`}</div>`;
+  const plusHtml = `<div class="lvcard" style="background:linear-gradient(135deg,${esc(P.color)},#7a0016)"><div class="row"><h3 style="font-size:26px">★ ${esc(P.nombre)}</h3><span>${plus ? "Activo hasta " + fechaCorta(SALDO.plusHasta) : pesos(P.precio) + " / mes"}</span></div><ul>${(P.beneficios || []).map(b => `<li>${esc(b)}</li>`).join("")}</ul>${plus ? `<a style="color:#fff;font-size:16px" target="_blank" rel="noopener" href="https://wa.me/${CFG.whatsapp}?text=${encodeURIComponent("Hola! Quiero cancelar mi " + P.nombre + ". Mi teléfono de socio es " + TEL)}">Cancelar mi suscripción</a>` : `<a class="btn" style="background:#fff;color:${esc(P.color)};text-align:center;text-decoration:none" target="_blank" rel="noopener" href="${esc(plusLink())}">Suscribirme</a><p style="font-size:15px;margin:8px 0 0;opacity:.9">Cancelás cuando quieras, sin costo.</p>`}</div>`;
   $("lvList").innerHTML = plusHtml + [...CFG.niveles].sort((a,b) => a.min - b.min).map(n => `<div class="lvcard" style="background:${esc(n.color)}${n.id === nivel.id ? ";outline:4px solid var(--ink);outline-offset:2px" : ""}"><div class="row"><h3 style="font-size:26px">${esc(n.nombre)}</h3><span>${n.id === nivel.id ? "Tu nivel" : n.min ? "desde " + pesos(n.min) : "al registrarte"}</span></div><ul><li>Cada $1.000 de compra = ${pts(10 * n.pct)} puntos</li>${(n.beneficios || []).filter(b => !/%/.test(b)).map(b => `<li>${esc(b)}</li>`).join("")}</ul></div>`).join("") + `<p class="mut">En los últimos 12 meses compraste ${pesos(g)}.</p>`;
 }
 
