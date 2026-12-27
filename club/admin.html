@@ -10,8 +10,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 [hidden]{display:none!important}
-:root{--paper:#fff;--soft:#f5f3ef;--ink:#1a1a1a;--red:#cf0a2c;--mut:#666;--line:#e3e0da;--ok:#1f8a3b}
-@media (prefers-color-scheme:dark){:root{--paper:#141414;--soft:#1f1d1b;--ink:#f3f3f3;--mut:#aaa;--line:#2e2e2e}}
+:root{--redt:#cf0a2c;--okt:#1f8a3b;--paper:#fff;--soft:#f5f3ef;--ink:#1a1a1a;--red:#cf0a2c;--mut:#666;--line:#e3e0da;--ok:#1f8a3b}
+@media (prefers-color-scheme:dark){:root{--paper:#141414;--soft:#1f1d1b;--ink:#f3f3f3;--mut:#aaa;--line:#2e2e2e;--redt:#ff5a6e;--okt:#4fd27a}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--ink);font:500 18px/1.35 "Barlow Condensed",system-ui,sans-serif}
 h1,h2,h3{font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase;line-height:1.05;margin:0}
@@ -45,8 +45,8 @@ th{font-size:15px;color:var(--mut);font-weight:700}
 td.n,th.n{text-align:right}
 .pill{display:inline-block;border-radius:999px;padding:1px 10px;color:#fff;font-weight:700;font-size:15px}
 .msg{padding:10px 14px;border-radius:10px;margin:10px 0;font-weight:600}
-.msg.ok{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
-.msg.bad{background:color-mix(in srgb,var(--red) 12%,transparent);color:var(--red)}
+.msg.ok{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--okt)}
+.msg.bad{background:color-mix(in srgb,var(--red) 18%,transparent);color:var(--redt)}
 .progress{height:10px;border-radius:999px;background:var(--line);overflow:hidden}
 .progress i{display:block;height:100%;background:var(--ok);width:0}
 .center{text-align:center;padding:60px 16px}
@@ -324,7 +324,7 @@ async function verCodigo(code){
   const c = await getDoc(doc(db, "canjes", code));
   if (!c.exists()) return msg(el, false, "No existe el código " + code + ".");
   const d = c.data(), venc = d.vence && d.vence.toMillis() < Date.now();
-  el.innerHTML = `<div><span class="code">${esc(code)}</span><br><b>${esc(d.premioNombre)}</b> · ${pts(d.puntos)} pts${d.pagar ? ` · <b style="color:var(--red)">cobrar ${pesos(d.pagar)}</b>` : ""}<br>${esc(d.nombre || "")} · ${fmtTel(d.tel)}<br><span class="mut">Pedido ${fechaCorta(d.creado)} · ${venc && d.estado === "pendiente" ? "VENCIDO" : esc(d.estado)}</span></div>` + (d.estado === "pendiente" && !venc ? `<div class="row" style="margin-top:10px"><button class="btn ok" id="cEnt">Entregar premio</button><button class="btn sec" id="cCan">Cancelar</button></div>` : "");
+  el.innerHTML = `<div><span class="code">${esc(code)}</span><br><b>${esc(d.premioNombre)}</b> · ${pts(d.puntos)} pts${d.pagar ? ` · <b style="color:var(--redt)">cobrar ${pesos(d.pagar)}</b>` : ""}<br>${esc(d.nombre || "")} · ${fmtTel(d.tel)}<br><span class="mut">Pedido ${fechaCorta(d.creado)} · ${venc && d.estado === "pendiente" ? "VENCIDO" : esc(d.estado)}</span></div>` + (d.estado === "pendiente" && !venc ? `<div class="row" style="margin-top:10px"><button class="btn ok" id="cEnt">Entregar premio</button><button class="btn sec" id="cCan">Cancelar</button></div>` : "");
   if ($("cEnt")) {
     $("cEnt").onclick = async () => { $("cEnt").disabled = true; try { const r = await entregarCanje(code); msg(el, true, "Entregado: " + r.premioNombre + (r.pagar ? ". Cobrale " + pesos(r.pagar) + " (el resto con descuento en Fudo)." : ". Cobralo en Fudo con 100% de descuento.")); abrirFicha(r.tel); } catch(err) { msg(el, false, err.message); } };
     $("cCan").onclick = async () => { await cancelarCanje(code); verCodigo(code); };
@@ -349,7 +349,7 @@ async function abrirFicha(tel){
       <div id="fxMsg"></div>
       <div class="row" style="margin-top:10px">${tu.exists() && !tu.data().reset ? '<button class="btn sec" id="fxReset" style="flex:0;white-space:nowrap">Habilitar PIN nuevo</button>' : tu.exists() ? '<span class="mut small">PIN habilitado para cambiar: el cliente tiene que tocar “Hacerme socio”.</span>' : ""}${CFG.niveles.some(n => n.id === "oro") && nivel.id === "oro" ? '<button class="btn sec" id="fxCumple" style="flex:0;white-space:nowrap">Dar regalo de cumpleaños</button>' : ""}</div>
       <h3 style="margin-top:14px;font-size:20px">Movimientos</h3>
-      <table>${mv.docs.map(d => d.data()).map(m => `<tr><td>${fechaCorta(m.fecha)}</td><td>${esc(m.tipo)}${m.local ? " · " + esc(m.local) : ""}<br><span class="mut small">${m.monto ? pesos(m.monto) + " · " : ""}${esc(m.detalle || "")}</span></td><td class="n"><b style="color:${m.puntos >= 0 ? "var(--ok)" : "var(--red)"}">${m.puntos >= 0 ? "+" : ""}${pts(m.puntos)}</b></td></tr>`).join("") || '<tr><td class="mut">Sin movimientos.</td></tr>'}</table></div>`;
+      <table>${mv.docs.map(d => d.data()).map(m => `<tr><td>${fechaCorta(m.fecha)}</td><td>${esc(m.tipo)}${m.local ? " · " + esc(m.local) : ""}<br><span class="mut small">${m.monto ? pesos(m.monto) + " · " : ""}${esc(m.detalle || "")}</span></td><td class="n"><b style="color:${m.puntos >= 0 ? "var(--okt)" : "var(--redt)"}">${m.puntos >= 0 ? "+" : ""}${pts(m.puntos)}</b></td></tr>`).join("") || '<tr><td class="mut">Sin movimientos.</td></tr>'}</table></div>`;
     el.querySelectorAll("[data-ent]").forEach(b => b.onclick = async () => { b.disabled = true; try { const r = await entregarCanje(b.dataset.ent); await pinta(); msg($("fxMsg"), true, "Entregado: " + r.premioNombre + (r.pagar ? ". Cobrale " + pesos(r.pagar) + "." : ". Cobralo en Fudo con 100% de descuento.")); } catch(err) { msg($("fxMsg"), false, err.message); b.disabled = false; } });
     $("fxCompra").onsubmit = async e => { e.preventDefault(); const m = Number($("fxMonto").value.replace(/\D/g, "")); if (!m) return; try { const r = await sumarCompra({ tel, monto: m, local: $("fxLocal").value, nombre: So?.nombre }); await pinta(); msg($("fxMsg"), true, "Sumados " + pts(r.puntos) + " puntos (" + r.nivel + ")."); } catch(err) { msg($("fxMsg"), false, err.message); } };
     $("fxAjuste").onsubmit = async e => { e.preventDefault(); const p = parseInt($("fxPts").value.replace(/[^\d-]/g, ""), 10); if (!p) return; try { await ajustar(tel, p, $("fxMot").value.trim()); await pinta(); msg($("fxMsg"), true, "Ajuste aplicado."); } catch(err) { msg($("fxMsg"), false, err.message); } };
@@ -366,7 +366,7 @@ function pintarPendientes(list){
   list.sort((a,b) => (a.creado?.seconds||0) - (b.creado?.seconds||0));
   const vig = list.filter(c => !c.vence || c.vence.toMillis() > Date.now());
   $("nPend").textContent = vig.length ? "(" + vig.length + ")" : "";
-  $("pendTabla").innerHTML = list.length ? `<table><tr><th>Código</th><th>Premio</th><th>Cliente</th><th>Vence</th><th></th></tr>${list.map(c => { const v = c.vence && c.vence.toMillis() < Date.now(); return `<tr><td class="code" style="font-size:20px">${esc(c.id)}</td><td>${esc(c.premioNombre)}<br><span class="mut small">${pts(c.puntos)} pts${c.pagar ? " · cobrar " + pesos(c.pagar) : ""}</span></td><td>${esc(c.nombre)}<br><span class="mut small">${fmtTel(c.tel)}</span></td><td>${v ? '<b style="color:var(--red)">Vencido</b>' : fechaCorta(c.vence)}</td><td>${v ? `<button class="btn sec" data-can="${esc(c.id)}">Quitar</button>` : `<button class="btn ok" data-ent="${esc(c.id)}">Entregar</button>`}</td></tr>`; }).join("")}</table>` : '<p class="mut">No hay canjes pendientes.</p>';
+  $("pendTabla").innerHTML = list.length ? `<table><tr><th>Código</th><th>Premio</th><th>Cliente</th><th>Vence</th><th></th></tr>${list.map(c => { const v = c.vence && c.vence.toMillis() < Date.now(); return `<tr><td class="code" style="font-size:20px">${esc(c.id)}</td><td>${esc(c.premioNombre)}<br><span class="mut small">${pts(c.puntos)} pts${c.pagar ? " · cobrar " + pesos(c.pagar) : ""}</span></td><td>${esc(c.nombre)}<br><span class="mut small">${fmtTel(c.tel)}</span></td><td>${v ? '<b style="color:var(--redt)">Vencido</b>' : fechaCorta(c.vence)}</td><td>${v ? `<button class="btn sec" data-can="${esc(c.id)}">Quitar</button>` : `<button class="btn ok" data-ent="${esc(c.id)}">Entregar</button>`}</td></tr>`; }).join("")}</table>` : '<p class="mut">No hay canjes pendientes.</p>';
   $("pendTabla").querySelectorAll("[data-ent]").forEach(b => b.onclick = async () => { b.disabled = true; try { await entregarCanje(b.dataset.ent); pintarEntregados(); } catch(err) { alert(err.message); b.disabled = false; } });
   $("pendTabla").querySelectorAll("[data-can]").forEach(b => b.onclick = () => cancelarCanje(b.dataset.can));
 }
@@ -466,7 +466,7 @@ const SUGERIDOS = [
 function pintarPremios(){
   const nv = id => CFG.niveles.find(n => n.id === id);
   $("pVacio").hidden = !!PREMIOS.length;
-  $("pTabla").innerHTML = PREMIOS.length ? `<table><tr><th></th><th>Premio</th><th class="n">Puntos</th><th>Nivel</th><th>Carta</th><th></th></tr>${PREMIOS.map(p => { const pr = p.prod && PROD[p.prod]; const dif = pr && pr.precio && pr.precio !== p.puntos; return `<tr style="${p.activo ? "" : "opacity:.5"}"><td style="font-size:26px">${esc(p.emoji || "🎁")}</td><td><b>${esc(p.nombre)}</b>${p.activo ? "" : " (oculto)"}<br><span class="mut small">${esc(p.desc || "")}</span></td><td class="n">${pts(p.puntos)}</td><td>${p.nivelMin === "plus" ? `<span class="pill" style="background:${esc(CFG.plus.color)}">Plus</span>` : p.nivelMin ? `<span class="pill" style="background:${esc(nv(p.nivelMin)?.color || "#999")}">${esc(nv(p.nivelMin)?.nombre || p.nivelMin)}</span>` : "Todos"}<br><span class="mut small">${p.tipo === "mixto" ? "½ pts + ½ $" : "100% pts"}</span></td><td class="small">${pr ? pesos(pr.precio) + (dif ? ' <b style="color:var(--red)">≠</b>' : "") : "–"}</td><td><button class="btn sec" data-ed="${esc(p.id)}">Editar</button></td></tr>`; }).join("")}</table>` : '<p class="mut">Todavía no hay premios.</p>';
+  $("pTabla").innerHTML = PREMIOS.length ? `<table><tr><th></th><th>Premio</th><th class="n">Puntos</th><th>Nivel</th><th>Carta</th><th></th></tr>${PREMIOS.map(p => { const pr = p.prod && PROD[p.prod]; const dif = pr && pr.precio && pr.precio !== p.puntos; return `<tr style="${p.activo ? "" : "opacity:.5"}"><td style="font-size:26px">${esc(p.emoji || "🎁")}</td><td><b>${esc(p.nombre)}</b>${p.activo ? "" : " (oculto)"}<br><span class="mut small">${esc(p.desc || "")}</span></td><td class="n">${pts(p.puntos)}</td><td>${p.nivelMin === "plus" ? `<span class="pill" style="background:${esc(CFG.plus.color)}">Plus</span>` : p.nivelMin ? `<span class="pill" style="background:${esc(nv(p.nivelMin)?.color || "#999")}">${esc(nv(p.nivelMin)?.nombre || p.nivelMin)}</span>` : "Todos"}<br><span class="mut small">${p.tipo === "mixto" ? "½ pts + ½ $" : "100% pts"}</span></td><td class="small">${pr ? pesos(pr.precio) + (dif ? ' <b style="color:var(--redt)">≠</b>' : "") : "–"}</td><td><button class="btn sec" data-ed="${esc(p.id)}">Editar</button></td></tr>`; }).join("")}</table>` : '<p class="mut">Todavía no hay premios.</p>';
   $("pTabla").querySelectorAll("[data-ed]").forEach(b => b.onclick = () => editarPremio(b.dataset.ed));
 }
 // Premios cargados antes de existir el canje mitad y mitad: completa "mitad" y marca las pizzas como mixtas.
