@@ -42,7 +42,6 @@ export function normTel(s) {
   if (d.startsWith("0")) d = d.slice(1);
   if (d.length === 12 && d.startsWith("291") && d.slice(3, 5) === "15") d = "291" + d.slice(5);
   if (d.length === 9 && d.startsWith("15")) d = "291" + d.slice(2);
-  if (d.length === 7) d = "291" + d;
   return d.length === 10 ? d : "";
 }
 // Busca un teléfono escrito dentro de un texto, como "ANDREA 2914567890" o "Juan 15-456-7890".
@@ -53,6 +52,16 @@ export function telEnTexto(s) {
   return "";
 }
 
+// DNI: 7 u 8 números (acepta puntos: 30.123.456).
+export function normDni(s) { const d = String(s || "").replace(/\D/g, "").replace(/^0+/, ""); return /^\d{7,8}$/.test(d) ? d : ""; }
+// Busca teléfono o DNI escrito en el nombre del cliente de Fudo: "ANDREA 2914567890" o "ANDREA 30123456".
+export function idEnTexto(s) {
+  const tel = telEnTexto(s);
+  const m = String(s || "").match(/(?<![\d.])\d{1,2}\.?\d{3}\.?\d{3}(?![\d.])/g) || [];
+  const dni = m.map(normDni).find(Boolean) || "";
+  return { tel, dni: tel ? "" : dni };
+}
+export const claveDni = dni => "D" + dni;
 export const mesKey = d => { const x = new Date(d); return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0"); };
 // Gasto de los últimos 12 meses (incluye el mes actual) a partir de gastoMes {"2026-12": 45000, ...}.
 export function gasto12(gastoMes, hoy) {

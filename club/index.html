@@ -111,6 +111,8 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
       <input id="rNom" autocomplete="name" required maxlength="60">
       <label for="rTel">Teléfono (el mismo que das al pedir)</label>
       <input id="rTel" inputmode="tel" autocomplete="tel" placeholder="291 4567890" required>
+      <label for="rDni">DNI</label>
+      <input id="rDni" inputmode="numeric" placeholder="30123456" required maxlength="11">
       <label for="rPin">Elegí un PIN de 4 números</label>
       <input id="rPin" class="pin" inputmode="numeric" maxlength="4" pattern="\d{4}" autocomplete="new-password" required>
       <label for="rPin2">Repetí el PIN</label>
@@ -129,9 +131,15 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
       <div class="lvl" id="sLv">Socio Bronce</div>
       <div class="nm" id="sNom"></div>
       <div class="pt"><span id="sPts">0</span><small>puntos</small></div>
-      <div class="eq" id="sEq"></div>
+      <div class="eq" id="sEq"></div><div class="eq" id="sPendDni" hidden></div>
       <button class="qrb" id="qrBtn" aria-label="Ver mi código de socio"><div id="qrMini"></div></button>
     </div>
+    <form class="card" id="cDni" hidden style="border:2px solid var(--red)">
+      <h3 style="font-size:22px">Completá tu DNI</h3>
+      <p style="margin:6px 0 0">Así también sumás cuando das tu DNI en el local.</p>
+      <div style="display:flex;gap:8px;margin-top:10px"><input id="dniIn" inputmode="numeric" placeholder="30123456" maxlength="11" required><button class="btn" style="margin:0;width:auto;padding:0 18px">Guardar</button></div>
+      <p class="err" id="dniErr"></p>
+    </form>
     <div class="card" id="cNivel">
       <div class="row"><b id="nTxt"></b><span class="chip" id="nPct"></span></div>
       <div class="bar"><i id="nBar" style="width:0"></i></div>
@@ -143,7 +151,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
     </div>
     <div class="card">
       <h3 style="font-size:22px">¿Cómo sumo?</h3>
-      <p style="margin:8px 0 0">Al pagar en el local, pedir por la tienda online o por WhatsApp, <b>decí tu teléfono</b>. Los puntos aparecen acá en uno o dos días.</p>
+      <p style="margin:8px 0 0">Al pagar en el local, pedir por la tienda online o por WhatsApp, <b>decí tu teléfono o tu DNI</b>. Los puntos aparecen acá en uno o dos días.</p>
       <p class="mut" id="venc" style="margin:8px 0 0"></p>
     </div>
   </section>
@@ -187,12 +195,12 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script type="module">
-import { LISTO, auth, db, socioMail, socioPass, CONFIG_DEF, normTel, gasto12, nivelDe, pesos, pts, fechaCorta, esc, codigoCanje } from "./fb.js";
+import { LISTO, auth, db, socioMail, socioPass, CONFIG_DEF, normTel, normDni, claveDni, gasto12, nivelDe, pesos, pts, fechaCorta, esc, codigoCanje } from "./fb.js";
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { doc, getDoc, onSnapshot, collection, query, where, orderBy, limit, writeBatch, setDoc, updateDoc, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const $ = id => document.getElementById(id);
-let CFG = CONFIG_DEF, TEL = "", SOCIO = null, SALDO = null, PREMIOS = [], CANJES = [], unsub = [];
+let CFG = CONFIG_DEF, TEL = "", SOCIO = null, SALDO = null, SALDO_DNI = null, dniUnsub = null, PREMIOS = [], CANJES = [], unsub = [];
 
 document.querySelectorAll("dialog [data-close]").forEach(b => b.onclick = () => b.closest("dialog").close());
 const show = id => { ["cargando","vEntrada","vInicio","vTienda","vMovs","vNiveles"].forEach(v => $(v).hidden = v !== id); };
@@ -205,7 +213,7 @@ async function cargarConfig(){
   const ns = [...CFG.niveles].sort((a,b) => a.min - b.min);
   $("basesTxt").innerHTML = `<ul style="padding-left:20px">
     <li>Es gratis. Te registrás con tu teléfono y un PIN.</li>
-    <li>Suman las compras en los locales de Pizzería Tomasito, por la tienda online y por WhatsApp, cuando das tu teléfono al pedir o pagar. No suman los pedidos por PedidosYa ni Rappi.</li>
+    <li>Suman las compras en los locales de Pizzería Tomasito, por la tienda online y por WhatsApp, cuando das tu teléfono o tu DNI al pedir o pagar. No suman los pedidos por PedidosYa ni Rappi.</li>
     <li>Cada compra devuelve en puntos un porcentaje según tu nivel: ${ns.map(n => esc(n.nombre) + " " + esc(n.pct) + "%").join(", ")}. 1 punto equivale a $1 para canjear por los premios de la tienda.</li>
     <li>Tu nivel se calcula con lo que compraste en los últimos 12 meses: ${ns.map(n => esc(n.nombre) + (n.min ? " desde " + pesos(n.min) : " al registrarte")).join(", ")}.</li>
     <li>Los puntos vencen si pasan ${esc(CFG.vencMeses)} meses sin compras.</li>
@@ -244,9 +252,10 @@ $("fEntrar").onsubmit = async e => {
 
 $("fRegistro").onsubmit = async e => {
   e.preventDefault(); const b = e.submitter; $("rErr").textContent = "";
-  const nom = $("rNom").value.trim().replace(/\s+/g, " "), tel = normTel($("rTel").value), pin = $("rPin").value.trim(), cum = $("rCum").value;
+  const nom = $("rNom").value.trim().replace(/\s+/g, " "), tel = normTel($("rTel").value), dni = normDni($("rDni").value), pin = $("rPin").value.trim(), cum = $("rCum").value;
   if (nom.length < 2) return $("rErr").textContent = "Escribí tu nombre.";
   if (!tel) return $("rErr").textContent = "Revisá el teléfono: con característica, sin 0 ni 15 (ej. 291 4567890).";
+  if (!dni) return $("rErr").textContent = "Revisá el DNI: 7 u 8 números.";
   if (!/^\d{4}$/.test(pin)) return $("rErr").textContent = "El PIN tiene que ser de 4 números.";
   if (pin !== $("rPin2").value.trim()) return $("rErr").textContent = "Los dos PIN no coinciden.";
   if (/^(\d)\1{3}$/.test(pin) || pin === "1234") return $("rErr").textContent = "Elegí un PIN menos fácil de adivinar.";
@@ -258,10 +267,13 @@ $("fRegistro").onsubmit = async e => {
     let cred;
     try { cred = await createUserWithEmailAndPassword(auth, socioMail(tel, ver), socioPass(pin)); }
     catch(err) { if ((err.code || "").includes("email-already-in-use")) cred = await signInWithEmailAndPassword(auth, socioMail(tel, ver), socioPass(pin)); else throw err; }
-    const bt = writeBatch(db);
-    bt.set(doc(db, "telUid", tel), { uid: cred.user.uid, ver, creado: serverTimestamp() });
-    bt.set(doc(db, "socios", tel), { nombre: nom, cumple: cum || "", uid: cred.user.uid, creado: serverTimestamp() });
-    await bt.commit();
+    const lote = conDni => { const bt = writeBatch(db);
+      bt.set(doc(db, "telUid", tel), { uid: cred.user.uid, ver, creado: serverTimestamp() });
+      bt.set(doc(db, "socios", tel), { nombre: nom, cumple: cum || "", dni, uid: cred.user.uid, creado: serverTimestamp() });
+      if (conDni) bt.set(doc(db, "dni", dni), { tel, creado: serverTimestamp() });
+      return bt.commit(); };
+    try { await lote(true); }
+    catch(err) { if (!t.exists()) { $("rErr").textContent = "Ese DNI ya está asociado a otro teléfono. Si es tuyo, escribinos por WhatsApp."; return; } await lote(false); }
     entrar(tel);
   } catch(err) { console.error(err); $("rErr").textContent = msgErr(err); }
   finally { b.disabled = false; }
@@ -281,13 +293,29 @@ function entrar(tel){
   unsub.forEach(f => f()); unsub = []; TEL = tel;
   $("salir").hidden = false; $("nav").hidden = false; irA("vInicio");
   const fail = e => console.warn(e);
-  unsub.push(onSnapshot(doc(db, "socios", tel), s => { SOCIO = s.exists() ? s.data() : null; pintar(); }, fail));
+  unsub.push(onSnapshot(doc(db, "socios", tel), s => { SOCIO = s.exists() ? s.data() : null; seguirDni(); pintar(); }, fail));
+  unsub.push(() => { if (dniUnsub) dniUnsub(); dniUnsub = null; });
   unsub.push(onSnapshot(doc(db, "saldos", tel), s => { SALDO = s.exists() ? s.data() : null; pintar(); }, fail));
   unsub.push(onSnapshot(query(collection(db, "saldos", tel, "movs"), orderBy("fecha", "desc"), limit(50)), s => pintarMovs(s.docs.map(d => d.data())), fail));
   unsub.push(onSnapshot(query(collection(db, "canjes"), where("tel", "==", tel)), s => { CANJES = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => (b.creado?.seconds||0) - (a.creado?.seconds||0)); pintar(); pintarCanjes(); }, fail));
   unsub.push(onSnapshot(query(collection(db, "premios"), where("activo", "==", true)), s => { PREMIOS = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => (a.puntos - b.puntos)); pintarTienda(); }, fail));
 }
 
+// Compras hechas con DNI antes de asociarlo: el local las une a la cuenta en unas horas.
+let dniSeguido = "";
+function seguirDni(){
+  const d = SOCIO?.dni || ""; if (d === dniSeguido) return; dniSeguido = d;
+  if (dniUnsub) dniUnsub(); dniUnsub = null; SALDO_DNI = null;
+  if (d) dniUnsub = onSnapshot(doc(db, "saldos", claveDni(d)), s => { SALDO_DNI = s.exists() ? s.data() : null; pintar(); }, () => {});
+}
+$("cDni").onsubmit = async e => {
+  e.preventDefault(); const dni = normDni($("dniIn").value); $("dniErr").textContent = "";
+  if (!dni) return $("dniErr").textContent = "Revisá el DNI: 7 u 8 números.";
+  const bt = writeBatch(db);
+  bt.set(doc(db, "dni", dni), { tel: TEL, creado: serverTimestamp() });
+  bt.update(doc(db, "socios", TEL), { dni });
+  try { await bt.commit(); } catch(err) { $("dniErr").textContent = "Ese DNI ya está asociado a otro teléfono. Si es tuyo, escribinos por WhatsApp."; }
+};
 const pendientes = () => CANJES.filter(c => c.estado === "pendiente" && (!c.vence || c.vence.toMillis() > Date.now()));
 const disponibles = () => Math.max(0, Math.round((SALDO?.puntos || 0) - pendientes().reduce((t,c) => t + c.puntos, 0)));
 const miNivel = () => nivelDe(CFG, gasto12(SALDO?.gastoMes));
@@ -304,6 +332,8 @@ function pintar(){
   if (siguiente) { $("nBar").style.width = Math.min(100, (g - nivel.min) / (siguiente.min - nivel.min) * 100) + "%"; $("nSub").textContent = "Te faltan " + pesos(falta) + " en compras para llegar a " + siguiente.nombre + " (" + siguiente.pct + "%)."; }
   else { $("nBar").style.width = "100%"; $("nSub").textContent = "¡Estás en el nivel más alto! Compraste " + pesos(g) + " en los últimos 12 meses."; }
   if (SALDO?.ultimaCompra) { const v = SALDO.ultimaCompra.toDate(); v.setMonth(v.getMonth() + (CFG.vencMeses || 12)); $("venc").textContent = "Tu última compra fue el " + fechaCorta(SALDO.ultimaCompra) + ". Tus puntos se mantienen si volvés a comprar antes del " + fechaCorta(v) + "."; } else $("venc").textContent = "";
+  $("cDni").hidden = !SOCIO || !!SOCIO.dni;
+  const pd = SALDO_DNI?.puntos || 0; $("sPendDni").hidden = !pd; $("sPendDni").textContent = "+" + pts(pd) + " puntos de compras con tu DNI, por acreditar";
   const p = pendientes(); $("cPend").hidden = !p.length;
   $("pendList").innerHTML = p.map(c => `<li><span><b>${esc(c.premioNombre)}</b><br><span class="mut">Vence ${fechaCorta(c.vence)}</span></span><span style="font:400 22px Anton,sans-serif;letter-spacing:.08em">${esc(c.id)}</span></li>`).join("");
   if (qrHecho !== TEL && window.QRCode) { qrHecho = TEL; $("qrMini").innerHTML = ""; new QRCode($("qrMini"), { text: "TOMASITO:" + TEL, width: 128, height: 128, correctLevel: QRCode.CorrectLevel.M }); }

@@ -8,6 +8,7 @@ service cloud.firestore {
     function isOwner() { return google() && email() == 'OWNER_EMAIL'; }
     function isAdmin() { return isOwner() || (google() && exists(/databases/$(database)/documents/admins/$(email()))); }
     function ownsTel(tel) { return signed() && get(/databases/$(database)/documents/telUid/$(tel)).data.uid == request.auth.uid; }
+    function ownsTelAfter(tel) { return signed() && getAfter(/databases/$(database)/documents/telUid/$(tel)).data.uid == request.auth.uid; }
     function socioMail(tel, ver) { return tel + '.' + string(ver) + '@socios.tomasito.app'; }
 
     match /config/{d} { allow read: if true; allow write: if isAdmin(); }
@@ -34,17 +35,28 @@ service cloud.firestore {
     match /socios/{tel} {
       allow read: if isAdmin() || ownsTel(tel);
       allow create, update: if signed()
-        && request.resource.data.keys().hasOnly(['nombre', 'cumple', 'uid', 'creado'])
+        && request.resource.data.keys().hasOnly(['nombre', 'cumple', 'dni', 'uid', 'creado'])
         && request.resource.data.uid == request.auth.uid
-        && getAfter(/databases/$(database)/documents/telUid/$(tel)).data.uid == request.auth.uid
+        && ownsTelAfter(tel)
+        && (request.resource.data.get('dni', '') == '' || getAfter(/databases/$(database)/documents/dni/$(request.resource.data.dni)).data.tel == tel)
         && request.resource.data.nombre is string && request.resource.data.nombre.size() <= 60
         && request.resource.data.cumple is string && request.resource.data.cumple.size() <= 10;
       allow delete: if isAdmin();
     }
 
-    // Puntos: solo los escribe el admin. El socio ve los suyos.
+    // DNI → teléfono del socio. Un DNI se asocia a un solo teléfono.
+    match /dni/{dni} {
+      allow read: if isAdmin() || (resource != null && ownsTel(resource.data.tel));
+      allow create: if dni.matches('[0-9]{7,8}') && request.resource.data.keys().hasOnly(['tel', 'creado'])
+        && ownsTelAfter(request.resource.data.tel);
+      allow update, delete: if isAdmin();
+    }
+
+    // Puntos: solo los escribe el admin. El socio ve los suyos (y los de compras con su DNI, mientras se unen).
     match /saldos/{tel} {
-      allow read: if isAdmin() || ownsTel(tel);
+      allow read: if isAdmin() || ownsTel(tel)
+        || (resource != null && resource.data.get('pendDni', false) == true
+            && ownsTel(get(/databases/$(database)/documents/dni/$(resource.data.dni)).data.tel));
       allow write: if isAdmin();
       match /movs/{m} {
         allow read: if isAdmin() || ownsTel(tel);

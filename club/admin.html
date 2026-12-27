@@ -82,7 +82,7 @@ td.n,th.n{text-align:right}
   <div class="grid2">
     <div class="card">
       <h3>Buscar socio</h3>
-      <form id="fBuscar" class="row" style="margin-top:8px"><input id="qTel" placeholder="Teléfono o nombre" autocomplete="off"><button class="btn" style="flex:0">Buscar</button></form>
+      <form id="fBuscar" class="row" style="margin-top:8px"><input id="qTel" placeholder="Teléfono, DNI o nombre" autocomplete="off"><button class="btn" style="flex:0">Buscar</button></form>
       <div id="resBuscar" class="small" style="margin-top:8px"></div>
     </div>
     <div class="card">
@@ -104,7 +104,7 @@ td.n,th.n{text-align:right}
 <section id="tVentas" hidden>
   <div class="card">
     <h3>Cargar ventas de Fudo</h3>
-    <p class="mut small" style="margin:6px 0">Exportá las ventas en Fudo (Ventas → Exportar) y subí el archivo (.xlsx o el .zip). Suman solo las ventas con teléfono, que no sean de PedidosYa ni Rappi y que no estén canceladas. Las ventas ya cargadas no se repiten.</p>
+    <p class="mut small" style="margin:6px 0">Exportá las ventas en Fudo (Ventas → Exportar) y subí el archivo (.xlsx o el .zip). Suman las ventas con teléfono o DNI en el nombre del cliente (ej. “Andrea 2914567890” o “Andrea 30123456”), que no sean de PedidosYa ni Rappi y que no estén canceladas. Las ventas ya cargadas no se repiten.</p>
     <div class="row">
       <div><label for="vLocal">Local</label><select id="vLocal"><option value="W">Washington</option><option value="J">14 de Julio</option></select></div>
       <div><label for="vFile">Archivo</label><input type="file" id="vFile" accept=".xlsx,.xls,.zip,.csv"></div>
@@ -114,7 +114,7 @@ td.n,th.n{text-align:right}
   <div class="card">
     <h3>Sumar una compra a mano</h3>
     <form id="fManual" class="row" style="margin-top:8px;align-items:flex-end">
-      <div><label for="mTel">Teléfono</label><input id="mTel" inputmode="tel" required></div>
+      <div><label for="mTel">Teléfono o DNI</label><input id="mTel" inputmode="tel" required></div>
       <div><label for="mMonto">Monto $</label><input id="mMonto" inputmode="numeric" required></div>
       <div><label for="mLocal">Local</label><select id="mLocal"><option>Washington</option><option>14 de Julio</option></select></div>
       <button class="btn" style="flex:0">Sumar</button>
@@ -175,7 +175,7 @@ td.n,th.n{text-align:right}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script type="module">
-import { LISTO, auth, db, CONFIG_DEF, normTel, telEnTexto, mesKey, gasto12, nivelDe, pesos, pts, fechaCorta, esc } from "./fb.js";
+import { LISTO, auth, db, CONFIG_DEF, normTel, telEnTexto, normDni, idEnTexto, claveDni, mesKey, gasto12, nivelDe, pesos, pts, fechaCorta, esc } from "./fb.js";
 import { GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, addDoc, collection, query, where, orderBy, limit, onSnapshot, runTransaction, serverTimestamp, Timestamp, writeBatch, increment } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
@@ -184,7 +184,11 @@ const LOCALES = { W: "Washington", J: "14 de Julio" };
 let CFG = CONFIG_DEF, ME = null, PREMIOS = [], PROD = {}, unsub = [];
 const vista = v => ["vLogin","vCargando","vApp"].forEach(x => $(x).hidden = x !== v);
 const msg = (el, ok, t) => { el.innerHTML = `<div class="msg ${ok ? "ok" : "bad"}">${esc(t)}</div>`; };
-const fmtTel = t => String(t).replace(/(\d{3})(\d{3})(\d{4})/, "$1 $2-$3");
+const fmtTel = t => String(t).startsWith("D") ? "DNI " + Number(String(t).slice(1)).toLocaleString("es-AR") : String(t).replace(/(\d{3})(\d{3})(\d{4})/, "$1 $2-$3");
+// Teléfono o DNI → clave de la cuenta de puntos. Un DNI sin socio asociado acumula en "D" + DNI hasta que se une.
+const DNI_CACHE = {};
+async function claveDe(tel, dni){ if (tel) return tel; if (!dni) return ""; if (!(dni in DNI_CACHE)) { const d = await getDoc(doc(db, "dni", dni)); DNI_CACHE[dni] = d.exists() ? d.data().tel : ""; } return DNI_CACHE[dni] || claveDni(dni); }
+async function claveDeTexto(q){ q = String(q || "").replace(/^TOMASITO:/i, ""); const t = normTel(q); if (t) return t; const d = normDni(q); return d ? claveDe("", d) : ""; }
 
 if (!LISTO) document.body.insertAdjacentHTML("afterbegin", "<p class=\"msg bad\">Falta conectar Firebase (club/fb.js).</p>");
 // ---------- acceso ----------
@@ -210,6 +214,30 @@ function iniciar(){
   unsub.push(onSnapshot(query(collection(db, "canjes"), where("estado", "==", "pendiente")), s => pintarPendientes(s.docs.map(d => ({ id: d.id, ...d.data() })))));
   fetch("../precios.json", { cache: "no-store" }).then(r => r.json()).then(j => { PROD = j; $("prodList").innerHTML = Object.entries(j).filter(([,v]) => v.activo && v.precio > 0).map(([k,v]) => `<option value="${esc(k + " · " + v.nombre + " · " + pesos(v.precio))}">`).join(""); }).catch(() => {});
   pintarAjustes();
+  unirDni().catch(e => console.warn(e));
+}
+// Une los puntos de compras hechas con DNI a la cuenta del socio que tiene ese DNI.
+async function unirDni(){
+  const ps = await getDocs(query(collection(db, "saldos"), where("pendDni", "==", true)));
+  let n = 0;
+  for (const p of ps.docs) {
+    const dni = p.data().dni, d = await getDoc(doc(db, "dni", dni)); if (!d.exists()) continue;
+    const tel = d.data().tel, movs = await getDocs(collection(db, "saldos", p.id, "movs"));
+    await runTransaction(db, async tx => {
+      const a = await tx.get(p.ref), b = await tx.get(doc(db, "saldos", tel)); if (!a.exists()) return;
+      const A = a.data(), B = b.exists() ? b.data() : { puntos: 0, gastoMes: {} }, gm = { ...(B.gastoMes || {}) };
+      Object.entries(A.gastoMes || {}).forEach(([k, v]) => gm[k] = (gm[k] || 0) + v);
+      const ult = [A.ultimaCompra, B.ultimaCompra].filter(Boolean).sort((x, y) => y.toMillis() - x.toMillis())[0] || null;
+      tx.set(doc(db, "saldos", tel), { tel, nombre: B.nombre || A.nombre || "", puntos: (B.puntos || 0) + (A.puntos || 0), gastoMes: gm, ultimaCompra: ult, actualizado: serverTimestamp() }, { merge: true });
+      movs.docs.forEach(m => { tx.set(doc(db, "saldos", tel, "movs", m.id), { ...m.data(), detalle: (m.data().detalle || "") + " · con DNI" }); tx.delete(m.ref); });
+      tx.delete(p.ref);
+    });
+    const vs = await getDocs(query(collection(db, "ventas"), where("tel", "==", p.id)));
+    for (const v of vs.docs) await updateDoc(v.ref, { tel });
+    n++;
+  }
+  if (n) console.log("Unidas " + n + " cuentas con DNI");
+  return n;
 }
 
 document.querySelectorAll("nav.tabs button").forEach(b => b.onclick = () => {
@@ -238,7 +266,8 @@ async function sumarCompra({ tel, monto, fecha, local, ventaId, nombre }){
     const p = Math.round(monto * nivel.pct / 100);
     const mk = mesKey(fecha); saldo.gastoMes[mk] = Math.round((saldo.gastoMes[mk] || 0) + monto);
     const ult = saldo.ultimaCompra && saldo.ultimaCompra.toDate() > fecha ? saldo.ultimaCompra : Timestamp.fromDate(fecha);
-    tx.set(sRef, { tel, nombre: saldo.nombre || nombre || "", puntos: Math.round((saldo.puntos || 0) + p), gastoMes: saldo.gastoMes, ultimaCompra: ult, actualizado: serverTimestamp() }, { merge: true });
+    const extra = tel.startsWith("D") ? { dni: tel.slice(1), pendDni: true } : {};
+    tx.set(sRef, { tel, ...extra, nombre: saldo.nombre || nombre || "", puntos: Math.round((saldo.puntos || 0) + p), gastoMes: saldo.gastoMes, ultimaCompra: ult, actualizado: serverTimestamp() }, { merge: true });
     movs.push({ tipo: "compra", puntos: p, monto: Math.round(monto), fecha: Timestamp.fromDate(fecha), local, detalle: nivel.nombre + " " + nivel.pct + "%", ventaId: ventaId || "" });
     movs.forEach((m, i) => tx.set(i === movs.length - 1 && ventaId ? doc(db, "saldos", tel, "movs", ventaId) : doc(collection(db, "saldos", tel, "movs")), { ...m, por: ME.email }));
     if (vRef) tx.set(vRef, { tel, monto: Math.round(monto), fecha: Timestamp.fromDate(fecha), cargado: serverTimestamp() });
@@ -272,7 +301,7 @@ const cancelarCanje = code => updateDoc(doc(db, "canjes", code), { estado: "canc
 // ---------- caja ----------
 $("fBuscar").onsubmit = async e => {
   e.preventDefault(); const q = $("qTel").value.trim(); $("resBuscar").innerHTML = "";
-  const t = normTel(q.replace(/^TOMASITO:/i, ""));
+  const t = await claveDeTexto(q);
   if (t) return abrirFicha(t);
   if (q.length < 2) return;
   const key = q.toLowerCase();
@@ -304,7 +333,7 @@ async function abrirFicha(tel){
     const [so, sa, mv, cj, tu] = await Promise.all([getDoc(doc(db, "socios", tel)), getDoc(doc(db, "saldos", tel)), getDocs(query(collection(db, "saldos", tel, "movs"), orderBy("fecha", "desc"), limit(15))), getDocs(query(collection(db, "canjes"), where("tel", "==", tel))), getDoc(doc(db, "telUid", tel))]);
     const S = sa.exists() ? sa.data() : {}, So = so.exists() ? so.data() : null, g = gasto12(S.gastoMes), { nivel, siguiente, falta } = nivelDe(CFG, g);
     const pend = cj.docs.map(d => ({ id: d.id, ...d.data() })).filter(c => c.estado === "pendiente");
-    el.innerHTML = `<div class="card"><div class="row" style="align-items:flex-start"><div style="flex:2"><h2 style="font-size:28px">${esc(So?.nombre || S.nombre || "Sin nombre")}</h2><div>${fmtTel(tel)} · <span class="pill" style="background:${esc(nivel.color)}">${esc(nivel.nombre)} ${nivel.pct}%</span> ${So ? "· Socio desde " + fechaCorta(So.creado) : '· <b>Todavía no se registró</b> (los puntos lo esperan)'}${So?.cumple ? " · Cumple " + esc(So.cumple.slice(8,10) + "/" + So.cumple.slice(5,7)) : ""}</div><div class="mut small">Compró ${pesos(g)} en 12 meses${siguiente ? " · le faltan " + pesos(falta) + " para " + esc(siguiente.nombre) : ""}${S.ultimaCompra ? " · última compra " + fechaCorta(S.ultimaCompra) : ""}</div></div><div style="text-align:right"><div class="big">${pts(S.puntos || 0)}</div><div class="mut small">puntos</div></div></div>
+    el.innerHTML = `<div class="card"><div class="row" style="align-items:flex-start"><div style="flex:2"><h2 style="font-size:28px">${esc(So?.nombre || S.nombre || "Sin nombre")}</h2><div>${fmtTel(tel)} · <span class="pill" style="background:${esc(nivel.color)}">${esc(nivel.nombre)} ${nivel.pct}%</span> ${So ? "· Socio desde " + fechaCorta(So.creado) : tel.startsWith("D") ? '· <b>Compras con DNI</b>: se unen solas cuando el cliente se registre o complete su DNI' : '· <b>Todavía no se registró</b> (los puntos lo esperan)'}${So?.dni ? " · DNI " + Number(So.dni).toLocaleString("es-AR") : So ? " · <b>sin DNI</b>" : ""}${So?.cumple ? " · Cumple " + esc(So.cumple.slice(8,10) + "/" + So.cumple.slice(5,7)) : ""}</div><div class="mut small">Compró ${pesos(g)} en 12 meses${siguiente ? " · le faltan " + pesos(falta) + " para " + esc(siguiente.nombre) : ""}${S.ultimaCompra ? " · última compra " + fechaCorta(S.ultimaCompra) : ""}</div></div><div style="text-align:right"><div class="big">${pts(S.puntos || 0)}</div><div class="mut small">puntos</div></div></div>
       ${pend.length ? `<h3 style="margin-top:14px;font-size:20px">Canjes para entregar</h3>` + pend.map(c => `<div class="row" style="margin-top:6px"><span><b class="code" style="font-size:22px">${esc(c.id)}</b> ${esc(c.premioNombre)} · ${pts(c.puntos)} pts</span><button class="btn ok" style="flex:0" data-ent="${esc(c.id)}">Entregar</button></div>`).join("") : ""}
       <div class="grid2" style="margin-top:14px">
         <form id="fxCompra"><b>Sumar compra</b><div class="row"><input id="fxMonto" inputmode="numeric" placeholder="Monto $" required><select id="fxLocal" style="flex:0 0 140px"><option>Washington</option><option>14 de Julio</option></select><button class="btn" style="flex:0">Sumar</button></div></form>
@@ -376,7 +405,7 @@ $("vFile").onchange = async () => {
       if (/pedidos\s*ya|rappi/i.test(v.origen + " " + v.tipo)) { out.apps++; continue; }
       if (/cancel|anulad|elimin/i.test(v.estado)) { out.canc++; continue; }
       if (!(v.total > 0) || !v.fecha) { out.cero++; continue; }
-      const tel = telEnTexto(v.cliente) || alias[normNom(v.cliente)] || "";
+      const idt = idEnTexto(v.cliente), tel = await claveDe(idt.tel, idt.dni) || alias[normNom(v.cliente)] || "";
       const item = { ...v, ventaId: loc + "-" + v.id, tel, nombre: v.cliente.replace(/[\d\-\/().+]+/g, " ").replace(/\s+/g, " ").trim() };
       if (tel) out.ok.push(item);
       else if (v.cliente) { const k = normNom(v.cliente); const g = out.sinTel.get(k) || { nombre: v.cliente, n: 0, total: 0, items: [] }; g.n++; g.total += v.total; g.items.push(item); out.sinTel.set(k, g); }
@@ -384,8 +413,8 @@ $("vFile").onchange = async () => {
     const ya = new Set(); for (const it of out.ok) { const s = await getDoc(doc(db, "ventas", it.ventaId)); if (s.exists()) ya.add(it.ventaId); }
     out.nuevas = out.ok.filter(i => !ya.has(i.ventaId)); out.ya = ya.size; LOTE = { loc, out };
     const sinT = [...out.sinTel.entries()].sort((a,b) => b[1].total - a[1].total);
-    el.innerHTML = `<table><tr><td>Ventas en el archivo</td><td class="n">${ventas.length}</td></tr><tr><td><b>Con teléfono, para sumar</b></td><td class="n"><b>${out.nuevas.length}</b> (${pesos(out.nuevas.reduce((t,i) => t + i.total, 0))})</td></tr><tr><td>Ya cargadas antes</td><td class="n">${out.ya}</td></tr><tr><td>PedidosYa / Rappi (no suman)</td><td class="n">${out.apps}</td></tr><tr><td>Canceladas o en $0</td><td class="n">${out.canc + out.cero}</td></tr><tr><td>Sin teléfono</td><td class="n">${[...out.sinTel.values()].reduce((t,g) => t + g.n, 0)}</td></tr></table>
-      ${sinT.length ? `<details style="margin-top:10px"><summary><b>Asignar teléfono a clientes sin número</b> <span class="mut small">(se recuerda para las próximas cargas)</span></summary><div class="scroll small" style="margin-top:8px">${sinT.slice(0, 80).map(([k, g]) => `<div class="row" style="margin:4px 0"><span style="flex:2">${esc(g.nombre)} <span class="mut">· ${g.n} venta${g.n > 1 ? "s" : ""} · ${pesos(g.total)}</span></span><input data-alias="${esc(k)}" inputmode="tel" placeholder="Teléfono"></div>`).join("")}</div></details>` : ""}
+    el.innerHTML = `<table><tr><td>Ventas en el archivo</td><td class="n">${ventas.length}</td></tr><tr><td><b>Con teléfono o DNI, para sumar</b></td><td class="n"><b>${out.nuevas.length}</b> (${pesos(out.nuevas.reduce((t,i) => t + i.total, 0))})</td></tr><tr><td>Ya cargadas antes</td><td class="n">${out.ya}</td></tr><tr><td>PedidosYa / Rappi (no suman)</td><td class="n">${out.apps}</td></tr><tr><td>Canceladas o en $0</td><td class="n">${out.canc + out.cero}</td></tr><tr><td>Sin teléfono ni DNI</td><td class="n">${[...out.sinTel.values()].reduce((t,g) => t + g.n, 0)}</td></tr></table>
+      ${sinT.length ? `<details style="margin-top:10px"><summary><b>Asignar teléfono o DNI a clientes sin número</b> <span class="mut small">(se recuerda para las próximas cargas)</span></summary><div class="scroll small" style="margin-top:8px">${sinT.slice(0, 80).map(([k, g]) => `<div class="row" style="margin:4px 0"><span style="flex:2">${esc(g.nombre)} <span class="mut">· ${g.n} venta${g.n > 1 ? "s" : ""} · ${pesos(g.total)}</span></span><input data-alias="${esc(k)}" inputmode="tel" placeholder="Teléfono o DNI"></div>`).join("")}</div></details>` : ""}
       <button class="btn ok" id="vOk" style="margin-top:12px">Sumar puntos</button><div class="progress" style="margin-top:10px" hidden id="vProg"><i></i></div><div id="vRes"></div>`;
     $("vOk").onclick = procesarLote;
   } catch(err) { console.error(err); msg(el, false, err.message || "No se pudo leer el archivo."); }
@@ -393,7 +422,7 @@ $("vFile").onchange = async () => {
 async function procesarLote(){
   const { loc, out } = LOTE, items = [...out.nuevas];
   for (const inp of document.querySelectorAll("[data-alias]")) {
-    const t = normTel(inp.value); if (!t) continue; const g = out.sinTel.get(inp.dataset.alias);
+    const t = await claveDeTexto(inp.value); if (!t) continue; const g = out.sinTel.get(inp.dataset.alias);
     await setDoc(doc(db, "alias", inp.dataset.alias), { tel: t, nombre: g.nombre, por: ME.email });
     g.items.forEach(i => items.push({ ...i, tel: t }));
   }
@@ -410,8 +439,8 @@ async function procesarLote(){
   $("vFile").value = "";
 }
 $("fManual").onsubmit = async e => {
-  e.preventDefault(); const tel = normTel($("mTel").value), m = Number($("mMonto").value.replace(/\D/g, ""));
-  if (!tel) return msg($("mRes"), false, "Teléfono inválido."); if (!m) return;
+  e.preventDefault(); const tel = await claveDeTexto($("mTel").value), m = Number($("mMonto").value.replace(/\D/g, ""));
+  if (!tel) return msg($("mRes"), false, "Teléfono o DNI inválido."); if (!m) return;
   try { const r = await sumarCompra({ tel, monto: m, local: $("mLocal").value }); msg($("mRes"), true, "Sumados " + pts(r.puntos) + " puntos a " + fmtTel(tel) + " (" + r.nivel + ")."); $("mMonto").value = ""; } catch(err) { msg($("mRes"), false, err.message); }
 };
 
