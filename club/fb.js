@@ -14,7 +14,8 @@ export const FB_CONFIG = {
 };
 
 export const LISTO = !FB_CONFIG.apiKey.startsWith("PEGAR");
-export const app = initializeApp(FB_CONFIG);
+// El panel admin y la página de socios usan sesiones separadas, así una no cierra la otra en la misma compu.
+export const app = initializeApp(FB_CONFIG, location.pathname.includes("admin") ? "[DEFAULT]" : "socios");
 export const auth = getAuth(app);
 export const db = getFirestore(app);
 
