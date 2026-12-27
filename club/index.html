@@ -205,6 +205,7 @@ import { signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthState
 import { doc, getDoc, onSnapshot, collection, query, where, orderBy, limit, writeBatch, setDoc, updateDoc, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const $ = id => document.getElementById(id);
+let REGISTRANDO = false, REINTENTOS = 0;
 let CFG = CONFIG_DEF, TEL = "", SOCIO = null, SALDO = null, SALDO_DNI = null, dniUnsub = null, PREMIOS = [], CANJES = [], unsub = [];
 
 document.querySelectorAll("dialog [data-close]").forEach(b => b.onclick = () => b.closest("dialog").close());
@@ -266,7 +267,7 @@ $("fRegistro").onsubmit = async e => {
   if (!/^\d{4}$/.test(pin)) return $("rErr").textContent = "El PIN tiene que ser de 4 números.";
   if (pin !== $("rPin2").value.trim()) return $("rErr").textContent = "Los dos PIN no coinciden.";
   if (/^(\d)\1{3}$/.test(pin) || pin === "1234") return $("rErr").textContent = "Elegí un PIN menos fácil de adivinar.";
-  b.disabled = true;
+  b.disabled = true; REGISTRANDO = true;
   try {
     const t = await getDoc(doc(db, "telUid", tel));
     if (t.exists() && !t.data().reset) { $("rErr").textContent = "Ese teléfono ya es socio. Entrá con tu PIN."; tab(false); $("eTel").value = $("rTel").value; return; }
@@ -281,9 +282,9 @@ $("fRegistro").onsubmit = async e => {
       return bt.commit(); };
     try { await lote(true); }
     catch(err) { if (!t.exists()) { $("rErr").textContent = "Ese DNI ya está asociado a otro teléfono. Si es tuyo, escribinos por WhatsApp."; return; } await lote(false); }
-    entrar(tel);
+    REGISTRANDO = false; entrar(tel, true);
   } catch(err) { console.error(err); $("rErr").textContent = msgErr(err); }
-  finally { b.disabled = false; }
+  finally { b.disabled = false; REGISTRANDO = false; }
 };
 $("salir").onclick = () => signOut(auth);
 
@@ -292,14 +293,15 @@ onAuthStateChanged(auth, u => {
   unsub.forEach(f => f()); unsub = [];
   if (!u) { TEL = ""; $("salir").hidden = true; $("nav").hidden = true; show("vEntrada"); return; }
   const tel = (u.email || "").split(".")[0];
-  entrar(tel);
+  if (!REGISTRANDO) entrar(tel);
 });
 
-function entrar(tel){
-  if (TEL === tel && unsub.length) return;
+function entrar(tel, forzar){
+  if (TEL === tel && unsub.length && !forzar) return;
   unsub.forEach(f => f()); unsub = []; TEL = tel;
-  $("salir").hidden = false; $("nav").hidden = false; irA("vInicio");
-  const fail = e => console.warn(e);
+  $("salir").hidden = false; $("nav").hidden = false; if (!forzar || $("vEntrada").hidden === false) irA("vInicio");
+  // Si una lectura falla (por ejemplo, justo después de registrarse), reintenta unas veces.
+  const fail = e => { console.warn(e); if (REINTENTOS < 4 && TEL === tel) { REINTENTOS++; setTimeout(() => { if (TEL === tel) entrar(tel, true); }, 1500 * REINTENTOS); } };
   unsub.push(onSnapshot(doc(db, "socios", tel), s => { SOCIO = s.exists() ? s.data() : null; seguirDni(); pintar(); }, fail));
   unsub.push(() => { if (dniUnsub) dniUnsub(); dniUnsub = null; });
   unsub.push(onSnapshot(doc(db, "saldos", tel), s => { SALDO = s.exists() ? s.data() : null; pintar(); }, fail));
