@@ -153,7 +153,7 @@ footer small{display:block;font-size:14px;margin-top:10px;opacity:.7}
 </head>
 <body>
 <header><button class="burger" id="bg" aria-label="Abrir menú" aria-expanded="false"><i></i><i></i><i></i></button><a class="tab" href="#" aria-label="Pizzería Tomasito"><img src="logo.png" alt="Pizzería Tomasito" width="92" height="92" onerror="this.replaceWith('TOMASITO')"></a></header>
-<div id="nav" hidden><button id="nx" aria-label="Cerrar">×</button><a href="#llegamos">¿Llegamos?</a><a href="#destacados">Los más pedidos</a><a href="#carta">La carta</a><a href="#locales">Locales</a><a href="#juegos">Juegos</a><a href="#club">Club</a></div>
+<div id="nav" hidden><button id="nx" aria-label="Cerrar">×</button><a href="#llegamos">¿Llegamos?</a><a href="#carta">La carta</a><a href="#locales">Locales</a><a href="#juegos">Juegos</a><a href="#club">Club</a></div>
 
 <main id="home">
 <div class="hero"><div class="slides" id="slides"></div><div class="w">
@@ -174,17 +174,13 @@ footer small{display:block;font-size:14px;margin-top:10px;opacity:.7}
 </form>
 <div id="zres" role="status" aria-live="polite"></div>
 <div id="zopc"></div>
+<div id="zmapbox" hidden>
 <div id="zmap" aria-label="Mapa de las zonas de envío"></div>
 <div class="leyenda"><span><i style="background:#cf0a2c"></i>Zona Washington</span><span><i style="background:#1f6fd1"></i>Zona 14 de Julio</span><span>Tocá el mapa para marcar tu casa. Para moverlo, apretá "Mover mapa".</span></div>
+</div>
 </div></section>
 
 <section class="sec paper" id="pdm" hidden><div class="w pdm" id="pdmbox"></div></section>
-
-<section class="sec black" id="destacados"><div class="w">
-<h2>Los más pedidos</h2>
-<div class="pg" id="top"></div>
-<p style="text-align:center;margin:26px 0 0"><a class="btn" href="#carta">Ver la carta completa</a></p>
-</div></section>
 
 <section class="sec red"><div class="w" style="text-align:center">
 <h2>Hecho a nuestra manera</h2>
@@ -207,12 +203,6 @@ footer small{display:block;font-size:14px;margin-top:10px;opacity:.7}
 <a class="ico" href="https://wa.me/5492915111243" aria-label="WhatsApp"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1112 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1-.7-.3-1.9-.9-2.8-2.4-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3 1 2.5c.1.2 1.6 2.5 4 3.5 1.5.6 2 .7 2.8.6.4-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.6-.3z"/></svg></a>
 </div></section>
 
-<section class="sec paper"><div class="w band">
-<h2>Sale<br>delivery</h2>
-<a class="app" href="https://www.pedidosya.com.ar/restaurantes/bahia-blanca/pizzeria-tomasito-villa-mitre-6ddcd890-b189-4ae1-89aa-b2f4a9d9bc54-menu">Pedidos<br>Ya</a>
-<a class="app" href="https://www.rappi.com.ar/restaurantes/delivery/71156-pizzeria-tomasito-patagonia">Rappi</a>
-<a class="app" href="https://menu.fu.do/pizzer%C3%ADatomasito" style="background:var(--red)">Pedí<br>directo</a>
-</div></section>
 
 <section class="sec red" id="juegos"><div class="w" style="text-align:center">
 <h2>Juegos Tomasito</h2>
@@ -296,8 +286,6 @@ var PDM={activa:false,nombre:"",desc:"",foto:"",precio:0,media:0};
 (function(){if(!PDM.activa||!PDM.nombre)return;var b=document.getElementById("pdmbox");
 b.innerHTML=(PDM.foto?'<img src="'+PDM.foto+'" alt="'+PDM.nombre+'">':'')+'<div><span class="tag">Llegó la nueva Pizza del Mes</span><h2>'+PDM.nombre+'</h2><p>'+PDM.desc+'</p><p class="pr">'+$(PDM.precio)+(PDM.media?' · Media '+$(PDM.media):'')+'</p><a class="btn" href="https://menu.fu.do/pizzer%C3%ADatomasito">Pedir Washington</a> <a class="btn alt" href="https://menu.fu.do/pizzeriatomasitopatagonia">Pedir 14 de Julio</a></div>';
 document.getElementById("pdm").hidden=false})();
-var H=[["Especial","Pizzas"],["Bomba Cheddar","Pizzas"],["Muzzarella","Pizzas"],["Sándwich Tomasito","Sándwiches"]];
-document.getElementById("top").innerHTML=H.map(function(h){return tile(C[h[1]].i.filter(function(i){return i[0]===h[0]})[0])}).join("");
 var tb=document.getElementById("tabs"),mn=document.getElementById("menu");
 function show(k){Array.prototype.forEach.call(tb.children,function(b){b.setAttribute("aria-selected",b.getAttribute("data-k")===k)});mn.innerHTML=C[k].i.map(tile).join("")}
 Object.keys(C).forEach(function(k){var b=document.createElement("button");b.setAttribute("data-k",k);b.setAttribute("role","tab");b.textContent=k;b.onclick=function(){show(k)};tb.appendChild(b)});
@@ -331,7 +319,8 @@ if(window.L&&L.map){
  if(tactil){var Mv=L.Control.extend({onAdd:function(){var d=L.DomUtil.create("button","zm");d.type="button";d.textContent="Mover mapa";d.style.cssText="font:400 15px Anton,Impact,sans-serif;text-transform:uppercase;padding:6px 10px;background:#cf0a2c;color:#fff;border:2px solid #cf0a2c;border-radius:4px;cursor:pointer;margin-top:6px";L.DomEvent.on(d,"click",function(e){L.DomEvent.stop(e);if(mapa.dragging.enabled()){mapa.dragging.disable();d.textContent="Mover mapa"}else{mapa.dragging.enable();d.textContent="Listo"}});return d}});new Mv({position:"topright"}).addTo(mapa)}
  mapa.on("click",function(e){resolver(e.latlng.lat,e.latlng.lng,"El punto que marcaste")});
  L0.forEach(function(l){fetch(GEOREF+new URLSearchParams({direccion:l.n,provincia:"Buenos Aires",departamento:"Bahía Blanca",max:"1"})).then(function(r){return r.json()}).then(function(j){var u=j.direcciones&&j.direcciones[0]&&j.direcciones[0].ubicacion;if(u&&u.lat!=null){l.pos=[u.lat,u.lon];L.circleMarker(l.pos,{radius:8,color:"#fff",weight:2,fillColor:l.color,fillOpacity:1}).addTo(mapa).bindTooltip("Tomasito "+l.n)}}).catch(function(){})});
-}else{document.getElementById("zmap").hidden=true}
+}
+function verMapa(){var b=document.getElementById("zmapbox");if(!b.hidden||!mapa)return;b.hidden=false;mapa.invalidateSize();if(!pin)centrarMapa()}
 var ruta=null,rutaN=0;
 function recorrido(p){
  if(!mapa)return;var n=++rutaN;if(ruta){ruta.remove();ruta=null}
@@ -351,7 +340,7 @@ function recorrido(p){
  });
 }
 function resolver(lat,lng,texto){
- var p=[lat,lng];
+ var p=[lat,lng];verMapa();
  if(mapa){if(pin)pin.remove();pin=L.marker(p).addTo(mapa);mapa.setView(p,Math.max(mapa.getZoom(),14))}
  var cand=L0.filter(function(l){return l.zona.length&&dentro(l.zona,lat,lng)});
  var ref=function(l){return l.pos||(l.zona.length?centro(l.zona):null)};
@@ -374,7 +363,7 @@ function usar(d){
  if(u.lat==null||u.lon==null){aproximar(d,nom);return}
  resolver(u.lat,u.lon,nom);
 }
-function sinAltura(nom){zres("aviso","<h3>No encontramos esa altura</h3><p>"+esc(nom)+"<br>Probá con dos calles que se crucen (ej: Alem y Brown) o tocá tu casa en el mapa.</p>")}
+function sinAltura(nom){verMapa();zres("aviso","<h3>No encontramos esa altura</h3><p>"+esc(nom)+"<br>Probá con dos calles que se crucen (ej: Alem y Brown) o tocá tu casa en el mapa.</p>")}
 /* Cuando el buscador oficial reconoce la calle pero no tiene ese número:
    1) se busca la dirección exacta en OpenStreetMap;
    2) si no está, se usa el número más cercano de la misma calle que sí tenga ubicación. */
