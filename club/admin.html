@@ -218,7 +218,7 @@ async function cargarConfig(){ const s = await getDoc(doc(db, "config", "club"))
 function iniciar(){
   unsub.push(onSnapshot(collection(db, "premios"), s => { PREMIOS = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => a.puntos - b.puntos); pintarPremios(); }));
   unsub.push(onSnapshot(query(collection(db, "canjes"), where("estado", "==", "pendiente")), s => pintarPendientes(s.docs.map(d => ({ id: d.id, ...d.data() })))));
-  fetch("../precios.json", { cache: "no-store" }).then(r => r.json()).then(j => { PROD = j; $("prodList").innerHTML = Object.entries(j).filter(([,v]) => v.activo && v.precio > 0).map(([k,v]) => `<option value="${esc(k + " · " + v.nombre + " · " + pesos(v.precio))}">`).join(""); }).catch(() => {});
+  fetch("../precios.json", { cache: "no-store" }).then(r => r.json()).then(j => { PROD = j; migrarPremios(); $("prodList").innerHTML = Object.entries(j).filter(([,v]) => v.activo && v.precio > 0).map(([k,v]) => `<option value="${esc(k + " · " + v.nombre + " · " + pesos(v.precio))}">`).join(""); }).catch(() => {});
   pintarAjustes();
   unirDni().catch(e => console.warn(e));
 }
@@ -468,6 +468,12 @@ function pintarPremios(){
   $("pVacio").hidden = !!PREMIOS.length;
   $("pTabla").innerHTML = PREMIOS.length ? `<table><tr><th></th><th>Premio</th><th class="n">Puntos</th><th>Nivel</th><th>Carta</th><th></th></tr>${PREMIOS.map(p => { const pr = p.prod && PROD[p.prod]; const dif = pr && pr.precio && pr.precio !== p.puntos; return `<tr style="${p.activo ? "" : "opacity:.5"}"><td style="font-size:26px">${esc(p.emoji || "🎁")}</td><td><b>${esc(p.nombre)}</b>${p.activo ? "" : " (oculto)"}<br><span class="mut small">${esc(p.desc || "")}</span></td><td class="n">${pts(p.puntos)}</td><td>${p.nivelMin === "plus" ? `<span class="pill" style="background:${esc(CFG.plus.color)}">Plus</span>` : p.nivelMin ? `<span class="pill" style="background:${esc(nv(p.nivelMin)?.color || "#999")}">${esc(nv(p.nivelMin)?.nombre || p.nivelMin)}</span>` : "Todos"}<br><span class="mut small">${p.tipo === "mixto" ? "½ pts + ½ $" : "100% pts"}</span></td><td class="small">${pr ? pesos(pr.precio) + (dif ? ' <b style="color:var(--red)">≠</b>' : "") : "–"}</td><td><button class="btn sec" data-ed="${esc(p.id)}">Editar</button></td></tr>`; }).join("")}</table>` : '<p class="mut">Todavía no hay premios.</p>';
   $("pTabla").querySelectorAll("[data-ed]").forEach(b => b.onclick = () => editarPremio(b.dataset.ed));
+}
+// Premios cargados antes de existir el canje mitad y mitad: completa "mitad" y marca las pizzas como mixtas.
+async function migrarPremios(){
+  const s = await getDocs(collection(db, "premios"));
+  for (const d of s.docs) { const p = d.data(); if (p.mitad !== undefined) continue;
+    await updateDoc(d.ref, { mitad: Math.round((p.puntos || 0) / 2), tipo: /pizza/i.test(PROD[p.prod]?.cat || "") ? "mixto" : (p.tipo || "puntos") }); }
 }
 let EDIT = null;
 function editarPremio(id){
