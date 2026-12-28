@@ -7,10 +7,6 @@
 <meta name="description" content="El club de Pizzería Tomasito: cada compra suma puntos que canjeás por pizzas, bebidas y más. Niveles Bronce, Plata y Oro.">
 <link rel="icon" href="../logo.png">
 <meta name="theme-color" content="#cf0a2c">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Club Tomasito">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -90,14 +86,6 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 .chip{display:inline-block;background:var(--paper);border-radius:999px;padding:2px 10px;font-size:15px;font-weight:700}
 .load{text-align:center;padding:60px 0}
 .pausa{background:var(--red,#cf0a2c);color:#fff;border-radius:10px;padding:12px 14px;margin:0 0 14px;font-size:17px;line-height:1.35}
-.inst{position:fixed;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:60;max-width:536px;margin:0 auto;background:var(--red);color:#fff;border-radius:16px;padding:12px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 8px 30px rgba(0,0,0,.35);animation:instIn .35s ease-out}
-.inst img{width:46px;height:46px;border-radius:12px;background:#fff;flex:0 0 46px}
-.inst b{display:block;font-size:19px;line-height:1.1}
-.inst span{font-size:16px;opacity:.95;line-height:1.2;display:block}
-.inst .si{background:#fff;color:#cf0a2c;border:0;border-radius:999px;padding:9px 16px;font:400 18px Anton,sans-serif;text-transform:uppercase;cursor:pointer;flex:0 0 auto}
-.inst .x{background:none;border:0;color:#fff;font-size:24px;line-height:1;padding:4px;cursor:pointer;opacity:.85}
-body.connav .inst{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
-@keyframes instIn{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
 </style>
 </head>
 <body>
@@ -220,12 +208,6 @@ body.connav .inst{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
   </section>
 </main>
 
-<div class="inst" id="inst" hidden role="dialog" aria-label="Instalar la app">
-  <img src="icon-192.png" alt="">
-  <div style="flex:1"><b>Instalá el Club en tu celu</b><span id="instTxt">Tus puntos y premios a un toque.</span></div>
-  <button class="si" id="instOk">Instalar</button>
-  <button class="x" id="instNo" aria-label="Ahora no">×</button>
-</div>
 <nav class="bt" id="nav" hidden>
   <button data-v="vInicio" aria-current="page"><span>🏠</span>Inicio</button>
   <button data-v="vTienda"><span>🎁</span>Tienda</button>
@@ -512,28 +494,6 @@ const yaSocio = () => { try { return localStorage.getItem("clubYaSocio") === "1"
 const elegirTab = () => tab(/registro/.test(location.hash) ? true : /entrar/.test(location.hash) ? false : !yaSocio());
 elegirTab(); window.addEventListener("hashchange", elegirTab);
 if (LISTO) cargarConfig(); else { show("vEntrada"); $("fEntrar").innerHTML = $("fRegistro").innerHTML = "<p style=\"text-align:center\"><b>El Club abre muy pronto.</b><br>Mientras tanto, seguí diciendo tu teléfono al pedir: tus compras ya van a sumar.</p>"; }
-</script>
-<script>
-// Instalar como app: Android/Chrome muestra el aviso del sistema; en iPhone explicamos cómo agregarla.
-(function(){
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function(){});
-  var inst = document.getElementById("inst"), dif = null;
-  var app = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
-  var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) && !/crios|fxios|edgios/i.test(navigator.userAgent);
-  function visto(){ try { return Date.now() - (+localStorage.getItem("clubInstNo") || 0) < 5 * 864e5; } catch(e) { return false; } }
-  function mostrar(){ if (app || visto()) return; setTimeout(function(){ inst.hidden = false; }, 1500); }
-  function ajustar(){ document.body.classList.toggle("connav", !document.getElementById("nav").hidden); }
-  new MutationObserver(ajustar).observe(document.getElementById("nav"), { attributes: true }); ajustar();
-  document.getElementById("instNo").onclick = function(){ inst.hidden = true; try { localStorage.setItem("clubInstNo", Date.now()); } catch(e) {} };
-  window.addEventListener("beforeinstallprompt", function(e){ e.preventDefault(); dif = e; mostrar(); });
-  window.addEventListener("appinstalled", function(){ inst.hidden = true; });
-  document.getElementById("instOk").onclick = function(){
-    if (dif) { dif.prompt(); dif.userChoice.then(function(){ inst.hidden = true; dif = null; }); return; }
-    document.getElementById("instTxt").innerHTML = "Tocá <b>Compartir</b> <span style='display:inline;font-size:18px'>⬆️</span> abajo y después <b>“Agregar a inicio”</b>.";
-    document.getElementById("instOk").hidden = true;
-  };
-  if (ios && !app) { document.getElementById("instOk").textContent = "Cómo"; mostrar(); }
-})();
 </script>
 </body>
 </html>

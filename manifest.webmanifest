@@ -1,7 +1,7 @@
 {
-  "name": "Club Tomasito",
-  "short_name": "Club Tomasito",
-  "description": "Tus puntos de Pizzería Tomasito: sumá con cada compra y canjeá por pizza.",
+  "name": "Pizzería Tomasito",
+  "short_name": "Tomasito",
+  "description": "La verdadera pizza al molde en Bahía Blanca: carta, pedidos y Club Tomasito.",
   "lang": "es-AR",
   "start_url": "./?app=1",
   "scope": "./",
