@@ -42,6 +42,40 @@
   .game-card span{font-size:15px;color:var(--muted)}
   .foot{margin-top:24px;font-size:14px;opacity:.9}
 
+  /* Ranking */
+  .rk-card{background:#fff;border:3px solid var(--red)}
+  #ranking{background:var(--red);color:#fff}
+  .rk-wrap{width:min(460px,100%);margin:0 auto;padding:10px 18px 40px}
+  .rk-t{font-family:'Alfa Slab One',Georgia,serif;font-weight:400;font-size:30px;margin:6px 0 2px;text-align:center}
+  .rk-sub{text-align:center;font-size:15px;opacity:.92;margin:0 0 14px}
+  .rk-tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none}
+  .rk-tabs::-webkit-scrollbar{display:none}
+  .rk-tabs button{flex:none;border-radius:999px;padding:9px 14px;font-weight:700;font-size:15px;background:rgba(255,255,255,.16);color:#fff;border:2px solid transparent}
+  .rk-tabs button.on{background:#fff;color:var(--red)}
+  .rk-box{background:var(--paper);color:var(--ink);border-radius:20px;padding:16px;box-shadow:0 6px 0 rgba(0,0,0,.2)}
+  .rk-hd{font-family:'Alfa Slab One',Georgia,serif;color:var(--red);font-size:22px;margin-bottom:4px}
+  .rk-hd small{display:block;font-family:inherit;font-size:14px;color:var(--muted);font-family:system-ui,sans-serif}
+  .rk-list{list-style:none;margin:8px 0 0;padding:0}
+  .rk-list li{display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px solid #eee5d8;font-size:17px}
+  .rk-list li:last-child{border-bottom:0}
+  .rk-list .n{width:30px;text-align:center;font-weight:800;color:var(--muted)}
+  .rk-list li:nth-child(-n+3) .n{font-size:22px}
+  .rk-list .nm{flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rk-list .pt{font-weight:800;color:var(--red)}
+  .rk-list li.yo{background:#fde8e6;border-radius:10px}
+  .rk-me{margin:10px 0 0;text-align:center;font-weight:700;color:var(--red)}
+  .rk-empty{color:var(--muted);text-align:center;padding:18px 0}
+  .rk-modal{position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:20px}
+  .rk-modal[hidden]{display:none}
+  .rk-mbox{background:var(--paper);color:var(--ink);border-radius:22px;padding:22px;width:min(360px,100%);text-align:center}
+  .rk-mbox h3{font-family:'Alfa Slab One',Georgia,serif;font-weight:400;color:var(--red);font-size:24px;margin:8px 0 4px}
+  .rk-mbox p{margin:0 0 12px;color:var(--muted)}
+  .rk-mbox input{width:100%;font-size:20px;padding:12px;border:2px solid #e4d9c8;border-radius:12px;text-align:center}
+  .rk-mbox input:focus{outline:none;border-color:var(--red)}
+  .rk-err{color:var(--red)!important;font-weight:700;min-height:1.2em;margin:6px 0!important}
+  .rk-ok{width:100%;background:var(--red);color:#fff;border-radius:14px;padding:13px;font-weight:800;font-size:19px}
+  .rk-no{width:100%;background:none;color:var(--muted);padding:10px;font-size:16px;margin-top:4px}
+
   /* Barra superior de juego */
   .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;color:#fff}
   .bar .brand{font-size:24px}
@@ -417,6 +451,10 @@
   <div class="pzw"><img class="logo-home" src="logo.png" alt="Pizzería Tomasito"><svg class="pz" id="pz" viewBox="-170 -170 340 340" role="img" aria-label="Pizza dibujada en porciones"><g class="sl" style="--dx:13.0px;--dy:-22.5px"><path d="M0 0L0.0 -140.0A140 140 0 0 1 121.2 -70.0Z" fill="#f7c948"/><path d="M0.0 -126.0A126 126 0 0 1 109.1 -63.0" fill="none" stroke="#d99a14" stroke-width="3" stroke-linecap="round" opacity=".55"/><circle cx="15.2" cy="-52.9" r="11" fill="#c8302a" stroke="#000" stroke-width="3"/><circle cx="41.7" cy="-43.2" r="11" fill="#c8302a" stroke="#000" stroke-width="3"/><circle cx="37.1" cy="-87.4" r="7" fill="none" stroke="#000" stroke-width="5"/><rect x="65.3" y="-75.9" width="18" height="18" rx="3" fill="#FF8FB1" stroke="#000" stroke-width="2.5" transform="rotate(9 74.3 -66.9)"/><circle cx="16.4" cy="-103.7" r="7" fill="none" stroke="#000" stroke-width="5"/><path d="M4.0 -26.0Q15.0 -38.0 26.0 -26.0Q15.0 -14.0 4.0 -26.0Z" fill="#1E9E5A" stroke="#000" stroke-width="2.5" transform="rotate(137 15.0 -26.0)"/><path d="M0 0L0.0 -140.0A140 140 0 0 1 121.2 -70.0Z" fill="none" stroke="#000" stroke-width="7" stroke-linejoin="round"/></g><g class="sl" style="--dx:26.0px;--dy:0.0px"><path d="M0 0L121.2 -70.0A140 140 0 0 1 121.2 70.0Z" fill="#f7c948"/><path d="M109.1 -63.0A126 126 0 0 1 109.1 63.0" fill="none" stroke="#d99a14" stroke-width="3" stroke-linecap="round" opacity=".55"/><circle cx="53.4" cy="-13.3" r="7" fill="none" stroke="#000" stroke-width="5"/><rect x="49.2" y="5.5" width="18" height="18" rx="3" fill="#FF8FB1" stroke="#000" stroke-width="2.5" transform="rotate(4 58.2 14.5)"/><circle cx="94.3" cy="-11.6" r="11" fill="#c8302a" stroke="#000" stroke-width="3"/><circle cx="95.1" cy="30.9" r="7" fill="none" stroke="#000" stroke-width="5"/><path d="M87.0 -37.6Q98.0 -49.6 109.0 -37.6Q98.0 -25.6 87.0 -37.6Z" fill="#1E9E5A" stroke="#000" stroke-width="2.5" transform="rotate(22 98.0 -37.6)"/><circle cx="30.0" cy="0.0" r="11" fill="#c8302a" stroke="#000" stroke-width="3"/><path d="M0 0L121.2 -70.0A140 140 0 0 1 121.2 70.0Z" fill="none" stroke="#000" stroke-width="7" stroke-linejoin="round"/></g><g class="sl" style="--dx:13.0px;--dy:22.5px"><path d="M0 0L121.2 70.0A140 140 0 0 1 0.0 140.0Z" fill="#f7c948"/><path d="M109.1 63.0A126 126 0 0 1 0.0 126.0" fill="none" stroke="#d99a14" stroke-width="3" stroke-linecap="round" opacity=".55"/><circle cx="38.2" cy="39.6" r="7" fill="none" stroke="#000" stroke-width="5"/><path d="M5.5 57.7Q16.5 45.7 27.5 57.7Q16.5 69.7 5.5 57.7Z" fill="#1E9E5A" stroke="#000" stroke-width="2.5" transform="rotate(141 16.5 57.7)"/><circle cx="57.2" cy="75.9" r="11" fill="#c8302a" stroke="#000" stroke-width="3"/><circle cx="20.8" cy="97.8" r="11" fill="#c8302a" stroke="#000" stroke-width="3"/><circle cx="81.6" cy="66.1" r="7" fill="none" stroke="#000" stroke-width="5"/><rect x="6.0" y="17.0" width="18" height="18" rx="3" fill="#FF8FB1" stroke="#000" stroke-width="2.5" transform="rotate(54 15.0 26.0)"/><path d="M0 0L121.2 70.0A140 140 0 0 1 0.0 140.0Z" fill="none" stroke="#000" stroke-width="7" stroke-linejoin="round"/></g><g class="sl" style="--dx:-13.0px;--dy:22.5px"><path d="M0 0L0.0 140.0A140 140 0 0 1 -121.2 70.0Z" fill="#f7c948"/><path d="M0.0 126.0A126 126 0 0 1 -109.1 63.0" fill="none" stroke="#d99a14" stroke-width="3" stroke-linecap="round" opacity=".55"/><circle cx="-15.2" cy="52.9" r="7" fill="none" stroke="#000" stroke-width="5"/><path d="M-52.7 43.2Q-41.7 31.2 -30.7 43.2Q-41.7 55.2 -52.7 43.2Z" fill="#1E9E5A" stroke="#000" stroke-width="2.5" transform="rotate(147 -41.7 43.2)"/><rect x="-46.1" y="78.4" width="18" height="18" rx="3" fill="#FF8FB1" stroke="#000" stroke-width="2.5" transform="rotate(74 -37.1 87.4)"/><circle cx="-74.3" cy="66.9" r="7" fill="none" stroke="#000" stroke-width="5"/><circle cx="-16.4" cy="103.7" r="11" fill="#c8302a" stroke="#000" stroke-width="3"/><circle cx="-15.0" cy="26.0" r="11" fill="#c8302a" stroke="#000" stroke-width="3"/><path d="M0 0L0.0 140.0A140 140 0 0 1 -121.2 70.0Z" fill="none" stroke="#000" stroke-width="7" stroke-linejoin="round"/></g><g class="sl" style="--dx:-26.0px;--dy:0.0px"><path d="M0 0L-121.2 70.0A140 140 0 0 1 -121.2 -70.0Z" fill="#f7c948"/><path d="M-109.1 63.0A126 126 0 0 1 -109.1 -63.0" fill="none" stroke="#d99a14" stroke-width="3" stroke-linecap="round" opacity=".55"/><circle cx="-53.4" cy="13.3" r="7" fill="none" stroke="#000" stroke-width="5"/><path d="M-69.2 -14.5Q-58.2 -26.5 -47.2 -14.5Q-58.2 -2.5 -69.2 -14.5Z" fill="#1E9E5A" stroke="#000" stroke-width="2.5" transform="rotate(74 -58.2 -14.5)"/><circle cx="-94.3" cy="11.6" r="11" fill="#c8302a" stroke="#000" stroke-width="3"/><circle cx="-95.1" cy="-30.9" r="7" fill="none" stroke="#000" stroke-width="5"/><circle cx="-98.0" cy="37.6" r="11" fill="#c8302a" stroke="#000" stroke-width="3"/><rect x="-39.0" y="-9.0" width="18" height="18" rx="3" fill="#FF8FB1" stroke="#000" stroke-width="2.5" transform="rotate(53 -30.0 0.0)"/><path d="M0 0L-121.2 70.0A140 140 0 0 1 -121.2 -70.0Z" fill="none" stroke="#000" stroke-width="7" stroke-linejoin="round"/></g><g class="sl" style="--dx:-13.0px;--dy:-22.5px"><path d="M0 0L-121.2 -70.0A140 140 0 0 1 -0.0 -140.0Z" fill="#f7c948"/><path d="M-109.1 -63.0A126 126 0 0 1 -0.0 -126.0" fill="none" stroke="#d99a14" stroke-width="3" stroke-linecap="round" opacity=".55"/><rect x="-47.2" y="-48.6" width="18" height="18" rx="3" fill="#FF8FB1" stroke="#000" stroke-width="2.5" transform="rotate(71 -38.2 -39.6)"/><circle cx="-16.5" cy="-57.7" r="7" fill="none" stroke="#000" stroke-width="5"/><path d="M-68.2 -75.9Q-57.2 -87.9 -46.2 -75.9Q-57.2 -63.9 -68.2 -75.9Z" fill="#1E9E5A" stroke="#000" stroke-width="2.5" transform="rotate(174 -57.2 -75.9)"/><circle cx="-20.8" cy="-97.8" r="11" fill="#c8302a" stroke="#000" stroke-width="3"/><circle cx="-81.6" cy="-66.1" r="11" fill="#c8302a" stroke="#000" stroke-width="3"/><circle cx="-15.0" cy="-26.0" r="7" fill="none" stroke="#000" stroke-width="5"/><path d="M0 0L-121.2 -70.0A140 140 0 0 1 -0.0 -140.0Z" fill="none" stroke="#000" stroke-width="7" stroke-linejoin="round"/></g></svg><small>Tocala y sacá una porción</small></div>
   <div class="tag">Juegos para la espera · ¡Mientras se hornea tu pizza!</div>
   <div class="menu">
+    <button class="game-card rk-card" data-go="ranking">
+      <div class="ico" aria-hidden="true">🏆</div>
+      <div><strong>Ranking del mes</strong><span id="rkHomeTxt">Mirá quién va primero en cada juego y entrá vos también.</span></div>
+    </button>
     <button class="game-card" data-go="mascota">
       <div class="ico" aria-hidden="true"><canvas width="58" height="58" data-icon="pticon"></canvas></div>
       <div><strong>Tu mascota Tomasito</strong><span>Adoptalo y cuidalo: comida, juegos, baño y siesta. ¡Cada vez que venís al local recibe un regalo!</span></div>
@@ -494,6 +532,32 @@
 </section>
 
 <!-- ATRAPÁ LA ACEITUNA -->
+<section class="screen" id="ranking">
+  <div class="bar">
+    <button class="back" data-go="home">← Juegos</button>
+    <div class="stats"><span>🏆 Ranking</span></div>
+  </div>
+  <div class="rk-wrap">
+    <h2 class="rk-t">Ranking de <span id="rkMes"></span></h2>
+    <p class="rk-sub">Los mejores puntajes del mes de cada juego. Se reinicia el 1° de cada mes.</p>
+    <div class="rk-tabs" id="rkTabs"></div>
+    <div class="rk-box"><div class="rk-hd" id="rkHd"></div><ol class="rk-list" id="rkList"></ol><p class="rk-me" id="rkMe"></p></div>
+    <p class="rk-sub" id="rkNom"></p>
+  </div>
+</section>
+
+<div class="rk-modal" id="rkModal" hidden>
+  <form class="rk-mbox" id="rkForm">
+    <div style="font-size:46px;line-height:1">🏆</div>
+    <h3 id="rkMTit">¡Nuevo récord del mes!</h3>
+    <p id="rkMTxt">¿Con qué nombre querés aparecer en el ranking?</p>
+    <input id="rkName" maxlength="14" autocomplete="nickname" placeholder="Tu nombre o apodo" required>
+    <p class="rk-err" id="rkErr"></p>
+    <button class="rk-ok">Entrar al ranking</button>
+    <button type="button" class="rk-no" id="rkNo">No, gracias</button>
+  </form>
+</div>
+
 <section class="screen" id="catch">
   <div class="bar">
     <button class="back" data-go="home">← Juegos</button>
@@ -1257,6 +1321,9 @@
   document.addEventListener('visibilitychange', () => { if(!AUD.ctx) return; if(document.hidden) AUD.ctx.suspend(); else if(AUD.on) AUD.ctx.resume(); });
 
 
+  // ---------- ranking (lo maneja el módulo del final) ----------
+  window.rkPuntaje = window.rkPuntaje || function(j, v){ (window.__rkCola = window.__rkCola || []).push([j, v]); };
+  function rkPuntaje(j, v){ try { window.rkPuntaje(j, v); } catch(e) {} }
   // ---------- util ----------
   const store = {
     get(k){ try{ return Number(localStorage.getItem(k)) || 0; }catch(e){ return 0; } },
@@ -1270,6 +1337,7 @@
     if(id !== 'kitchen' && window.__stopKitchen) window.__stopKitchen();
     if(id === 'kitchen' && window.__openKitchen) window.__openKitchen();
     if(id === 'tateti' && window.__openTateti) window.__openTateti();
+    if(id === 'ranking' && window.__openRanking) window.__openRanking();
     if(id === 'cuatro' && window.__openCuatro) window.__openCuatro();
     if(id === 'cajas' && window.__openCajas) window.__openCajas();
     if(id !== 'bomba' && window.__stopBomba) window.__stopBomba();
@@ -1499,7 +1567,7 @@
   function gameOver(){
     sfx(score >= 25 ? 'win' : 'lose');
     stopCatch(); render();
-    const best = Math.max(store.get('tomasito-best-catch'), score); store.set('tomasito-best-catch', best);
+    const best = Math.max(store.get('tomasito-best-catch'), score); store.set('tomasito-best-catch', best); rkPuntaje('catch', score);
     let rank = "Ayudante de cocina";
     if(score >= 50) rank = "Maestro Pizzero"; else if(score >= 25) rank = "Pizzero de Tomasito"; else if(score >= 10) rank = "Aprendiz de pizzero";
     document.getElementById('oTitle').textContent = score >= 25 ? "¡Qué pizza!" : "¡Se terminó!";
@@ -1561,7 +1629,7 @@
     clearInterval(timer);
     const secs = Math.floor((Date.now()-t0)/1000);
     const prev = store.get('tomasito-best-memo');
-    const best = prev ? Math.min(prev, moves) : moves; store.set('tomasito-best-memo', best);
+    const best = prev ? Math.min(prev, moves) : moves; store.set('tomasito-best-memo', best); rkPuntaje('memo', moves);
     let msg = "Buena memoria, como la receta de siempre.";
     if(moves <= 10) msg = "¡Memoria de Maestro Pizzero!"; else if(moves <= 14) msg = "¡Muy bien! Te acordás de todo.";
     document.getElementById('mText').textContent = moves + " jugadas en " + fmtT(secs) + ". " + msg;
@@ -1994,7 +2062,7 @@
   function kEnd(){
     sfx('win');
     K.running = false; cancelAnimationFrame(kRaf); kRender();
-    const best = Math.max(store.get('tomasito-best-kitchen2'), K.coins); store.set('tomasito-best-kitchen2', best);
+    const best = Math.max(store.get('tomasito-best-kitchen2'), K.coins); store.set('tomasito-best-kitchen2', best); rkPuntaje('cocina', K.coins);
     let rank = 'Ayudante de cocina';
     if(K.served >= 12) rank = 'Leyenda de Tomasito'; else if(K.served >= 8) rank = 'Maestro Pizzero'; else if(K.served >= 4) rank = 'Pizzero de Tomasito';
     document.getElementById('kTitle').textContent = K.served >= 8 ? '¡Qué noche de laburo!' : '¡Cerró la cocina!';
@@ -3387,7 +3455,7 @@
       hud();
     }
     function finish(){
-      S.over = true; const best = store.get(KEY); const rec = S.pts > best; if(rec) store.set(KEY, S.pts);
+      S.over = true; const best = store.get(KEY); const rec = S.pts > best; if(rec) store.set(KEY, S.pts); rkPuntaje('basket', S.pts);
       window.sfx(rec && S.pts > 0 ? 'win' : 'lose');
       document.getElementById('bkTitle').textContent = rec && S.pts > 0 ? '¡Nuevo récord!' : '¡Fin del partido!';
       document.getElementById('bkText').textContent = 'Hiciste ' + S.pts + ' puntos con ' + S.made + (S.made === 1 ? ' tiro embocado.' : ' tiros embocados.');
@@ -4857,7 +4925,7 @@
     trPlayersUI(document.getElementById('trOverPl'), true);
     const total = TR.players.reduce((a, p) => a + p.ok, 0);
     if(TR.mode === 1){
-      const best = Math.max(store.get('tomasito-best-trivia'), P.ok); store.set('tomasito-best-trivia', best);
+      const best = Math.max(store.get('tomasito-best-trivia'), P.ok); store.set('tomasito-best-trivia', best); rkPuntaje('trivia', P.ok);
       document.getElementById('trOverP').textContent = 'Respondiste bien ' + P.ok + ' preguntas y juntaste ' + P.got.size + ' de ' + TR_NC + ' porciones.';
       document.getElementById('trBest').textContent = 'Récord en este celular: ' + best + ' respuestas bien';
     } else { document.getElementById('trOverP').textContent = P.name + ' completó las ' + TR_NC + ' porciones. Entre los dos respondieron bien ' + total + ' preguntas.'; document.getElementById('trBest').textContent = ''; }
@@ -5206,7 +5274,7 @@
   }
   function tdEnd(win){
     TD.running = false; cancelAnimationFrame(tdRaf); tdClosePop(); tdRender(); tdHud(); sfx(win ? 'win' : 'lose');
-    const prev = store.get('tomasito-best-castillo'), score = win ? 100 + TD.lives : TD.wave; if(score > prev) store.set('tomasito-best-castillo', score);
+    const prev = store.get('tomasito-best-castillo'), score = win ? 100 + TD.lives : TD.wave; if(score > prev) store.set('tomasito-best-castillo', score); rkPuntaje('castillo', score);
     document.getElementById('tdTitle').textContent = win ? (TD.lives === TD_LIVES ? '¡Pizza intacta!' : '¡Salvaste la pizza!') : '¡Se comieron la pizza!';
     document.getElementById('tdText').textContent = win ? 'Aguantaste las 12 oleadas y quedaron ' + Math.ceil(TD.lives/TD_LIVES*8) + ' de 8 porciones.' : 'Llegaste a la oleada ' + TD.wave + '. Probá mezclar torres: el cheddar frena y el horno pega a varios.';
     document.getElementById('tdRank').textContent = win ? (TD.lives >= 18 ? 'Rey del castillo' : (TD.lives >= 10 ? 'Guardián de la muzza' : 'Salvador de último momento')) : (TD.wave >= 9 ? 'Casi, casi...' : 'Aprendiz de defensor');
@@ -5465,7 +5533,7 @@
   }
   function avEnd(win){
     AV.running = false; cancelAnimationFrame(avRaf); avRender(); sfx(win ? 'win' : 'lose');
-    const best = Math.max(store.get('tomasito-best-aviones'), AV.pts); store.set('tomasito-best-aviones', best);
+    const best = Math.max(store.get('tomasito-best-aviones'), AV.pts); store.set('tomasito-best-aviones', best); rkPuntaje('aviones', AV.pts);
     document.getElementById('avTitle').textContent = win ? '¡Bahía a salvo!' : '¡Te derribaron!';
     document.getElementById('avText').textContent = win ? 'Derrotaste a la Rata Reina Aviadora y salvaste las 6 etapas. Puntaje: ' + AV.pts + '.' : 'Llegaste a la etapa ' + AV.stage + ' (' + AV_ST[AV.stage-1].n + ') con ' + AV.pts + ' puntos.';
     document.getElementById('avRank').textContent = win ? 'As del Escuadrón Tomasito' : (AV.stage >= 5 ? 'Piloto veterano' : AV.stage >= 3 ? 'Piloto de combate' : 'Cadete del aire');
@@ -5490,6 +5558,115 @@
 <script>
 (function(){var pz=document.getElementById("pz");if(!pz)return;var sl=pz.querySelectorAll(".sl"),i=0;sl[0].classList.add("out");
 pz.addEventListener("click",function(){sl[i].classList.remove("out");i=(i+1)%sl.length;sl[i].classList.add("out")})})();
+</script>
+<script type="module">
+// Ranking del mes de los Juegos Tomasito (Firebase del Club, sesión anónima aparte).
+const CFG = { apiKey: "AIzaSyBY8aOyxN_K-Rk113CMuHrIzsJMfdULNaI", authDomain: "club-tomasito.firebaseapp.com", projectId: "club-tomasito", storageBucket: "club-tomasito.firebasestorage.app", messagingSenderId: "386342305919", appId: "1:386342305919:web:7175511dc735aa92d77f4a" };
+const JUEGOS = [
+  { id: "catch", n: "Atrapá la aceituna", u: "pts" },
+  { id: "basket", n: "Tiro al aro", u: "pts" },
+  { id: "aviones", n: "Escuadrón Tomasito", u: "pts" },
+  { id: "cocina", n: "Cocina Tomasito", u: "monedas" },
+  { id: "castillo", n: "Defendé el castillo", u: "", fmt: v => v >= 100 ? "Ganó · " + (v - 100) + " ♥" : "Oleada " + v },
+  { id: "trivia", n: "Trivia", u: "bien" },
+  { id: "memo", n: "Memotest", u: "jugadas", menos: true }
+];
+const MESES = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+const MALAS = /(put[oa]|conch|pij[ao]|verg[ae]|cul[oe]a?|mierd|forr[oa]|pelotud|bolud|nazi|hitler|trol[oa]|cagad|chot[oa]|ortiv|garch)/i;
+const $ = id => document.getElementById(id);
+const ls = { get(k){ try { return localStorage.getItem(k); } catch(e) { return null; } }, set(k, v){ try { localStorage.setItem(k, v); } catch(e) {} } };
+const mesAR = () => { const d = new Date(Date.now() - 3 * 3600e3); return d.getUTCFullYear() + "-" + String(d.getUTCMonth() + 1).padStart(2, "0"); };
+const mejor = (j, a, b) => j.menos ? a < b : a > b;
+const fmt = (j, v) => j.fmt ? j.fmt(v) : v.toLocaleString("es-AR") + (j.u ? " " + j.u : "");
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+let F = null, A = null, db = null, auth = null, listo = null, actual = JUEGOS[0].id;
+
+function conectar(){
+  if (listo) return listo;
+  listo = (async () => {
+    const V = "https://www.gstatic.com/firebasejs/10.12.2/";
+    const [ap, au, fs] = await Promise.all([import(V + "firebase-app.js"), import(V + "firebase-auth.js"), import(V + "firebase-firestore.js")]);
+    const app = ap.initializeApp(CFG, "juegos"); F = fs; A = au;
+    db = fs.getFirestore(app); auth = au.getAuth(app);
+    await au.setPersistence(auth, au.browserLocalPersistence).catch(() => {});
+    if (!auth.currentUser) await new Promise(r => { const u = au.onAuthStateChanged(auth, () => { u(); r(); }); });
+    if (!auth.currentUser) await au.signInAnonymously(auth);
+    return true;
+  })();
+  listo.catch(() => { listo = null; });
+  return listo;
+}
+const nombre = () => ls.get("tomasito-rk-nombre");
+function pedirNombre(j, v){
+  return new Promise(res => {
+    $("rkMTit").textContent = v ? "¡Nuevo récord del mes!" : "Tu nombre en el ranking";
+    $("rkMTxt").innerHTML = v ? "Hiciste <b>" + esc(fmt(j, v)) + "</b> en " + esc(j.n) + ". ¿Con qué nombre querés aparecer en el ranking?" : "¿Con qué nombre querés aparecer? Lo podés cambiar cuando quieras.";
+    $("rkName").value = nombre() || ""; $("rkErr").textContent = ""; $("rkModal").hidden = false;
+    setTimeout(() => $("rkName").focus(), 50);
+    $("rkForm").onsubmit = e => {
+      e.preventDefault(); const n = $("rkName").value.trim().replace(/\s+/g, " ");
+      if (n.length < 2) { $("rkErr").textContent = "Poné al menos 2 letras."; return; }
+      if (MALAS.test(n.normalize("NFD").replace(/[\u0300-\u036f]/g, ""))) { $("rkErr").textContent = "Elegí otro nombre, por favor."; return; }
+      ls.set("tomasito-rk-nombre", n); ls.set("tomasito-rk-no", ""); $("rkModal").hidden = true; res(n);
+    };
+    $("rkNo").onclick = () => { ls.set("tomasito-rk-no", "1"); $("rkModal").hidden = true; res(null); };
+  });
+}
+async function enviar(j, v, n){
+  await conectar();
+  const ref = F.doc(db, "ranking", j.id + "_" + mesAR(), "puntajes", auth.currentUser.uid);
+  await F.setDoc(ref, { nombre: n, puntos: v, fecha: F.serverTimestamp() });
+}
+window.rkPuntaje = async function(jid, v){
+  const j = JUEGOS.find(x => x.id === jid); v = Math.round(Number(v) || 0);
+  if (!j || v <= 0 || (jid === "castillo" && v < 1)) return;
+  const k = "tomasito-rk-" + jid + "-" + mesAR(), prev = Number(ls.get(k)) || 0;
+  if (prev && !mejor(j, v, prev)) return;
+  ls.set(k, String(v));
+  if (ls.get("tomasito-rk-no") === "1") return;
+  let n = nombre();
+  if (!n) { await new Promise(r => setTimeout(r, 900)); n = await pedirNombre(j, v); if (!n) return; }
+  try { await enviar(j, v, n); } catch(e) { console.warn("ranking", e); }
+};
+(window.__rkCola || []).forEach(([j, v]) => window.rkPuntaje(j, v));
+
+function tabs(){
+  $("rkTabs").innerHTML = JUEGOS.map(j => `<button data-j="${j.id}" class="${j.id === actual ? "on" : ""}">${esc(j.n)}</button>`).join("");
+  $("rkTabs").querySelectorAll("button").forEach(b => b.onclick = () => { actual = b.dataset.j; tabs(); lista(); });
+}
+async function lista(){
+  const j = JUEGOS.find(x => x.id === actual);
+  $("rkHd").innerHTML = esc(j.n) + "<small>" + (j.menos ? "Gana el que termina en menos jugadas" : "Mejor puntaje del mes") + "</small>";
+  $("rkList").innerHTML = '<li class="rk-empty">Cargando…</li>'; $("rkMe").textContent = "";
+  try {
+    await conectar();
+    const col = F.collection(db, "ranking", j.id + "_" + mesAR(), "puntajes");
+    const s = await F.getDocs(F.query(col, F.orderBy("puntos", j.menos ? "asc" : "desc"), F.limit(10)));
+    const yo = auth.currentUser && auth.currentUser.uid;
+    if (actual !== j.id) return;
+    if (s.empty) { $("rkList").innerHTML = '<li class="rk-empty">Todavía nadie jugó este mes. ¡Podés ser el primero!</li>'; }
+    else $("rkList").innerHTML = s.docs.map((d, i) => `<li class="${d.id === yo ? "yo" : ""}"><span class="n">${["🥇","🥈","🥉"][i] || i + 1}</span><span class="nm">${esc(d.data().nombre)}</span><span class="pt">${esc(fmt(j, d.data().puntos))}</span></li>`).join("");
+    const mio = Number(ls.get("tomasito-rk-" + j.id + "-" + mesAR())) || 0;
+    if (mio && !s.docs.some(d => d.id === yo) && nombre() && ls.get("tomasito-rk-no") !== "1") {
+      const c = await F.getCountFromServer(F.query(col, F.where("puntos", j.menos ? "<" : ">", mio)));
+      $("rkMe").textContent = "Vos vas #" + (c.data().count + 1) + " con " + fmt(j, mio) + ". ¡Seguí intentando!";
+    } else if (!mio) $("rkMe").textContent = "Jugá a " + j.n + " para entrar al ranking.";
+  } catch(e) { console.warn(e); $("rkList").innerHTML = '<li class="rk-empty">No se pudo cargar el ranking. Revisá la conexión.</li>'; }
+}
+function pie(){
+  const n = nombre();
+  $("rkNom").innerHTML = n && ls.get("tomasito-rk-no") !== "1" ? "Aparecés como <b>" + esc(n) + "</b> · <a href='#' id='rkCambiar' style='color:#fff'>cambiar</a>" : "<a href='#' id='rkCambiar' style='color:#fff'>Quiero aparecer en el ranking</a>";
+  $("rkCambiar").onclick = async e => {
+    e.preventDefault(); const n2 = await pedirNombre(JUEGOS[0], 0).catch(() => null);
+    if (!n2) { pie(); return; }
+    for (const j of JUEGOS) { const v = Number(ls.get("tomasito-rk-" + j.id + "-" + mesAR())) || 0; if (v) await enviar(j, v, n2).catch(() => {}); }
+    pie(); lista();
+  };
+}
+window.__openRanking = () => {
+  const m = mesAR().split("-"); $("rkMes").textContent = MESES[+m[1] - 1];
+  tabs(); lista(); pie();
+};
 </script>
 </body>
 </html>

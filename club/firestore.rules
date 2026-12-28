@@ -28,6 +28,7 @@ service cloud.firestore {
       let a = canje(code);
       return a.tel == tel && a.estado == 'pendiente' && canjeDespues(code).estado == 'entregado' && isPartner(a.get('partner', ''));
     }
+    function mesDe(t) { return string(t.year()) + '-' + (t.month() < 10 ? '0' : '') + string(t.month()); }
     function socioMail(tel, ver) { return tel + '.' + string(ver) + '@socios.tomasito.app'; }
 
     match /config/{d} { allow read: if true; allow write: if isAdmin(); }
@@ -94,6 +95,19 @@ service cloud.firestore {
           && request.resource.data.tipo == 'canje' && request.resource.data.puntos == -canje(m.split('-')[1]).puntos
           && request.resource.data.fecha == request.time && request.resource.data.detalle is string && request.resource.data.detalle.size() <= 120;
       }
+    }
+    // Ranking del mes de los Juegos Tomasito: cada celular (sesión anónima) guarda su mejor puntaje.
+    match /ranking/{gm}/puntajes/{uid} {
+      allow read: if true;
+      allow create, update: if signed() && request.auth.uid == uid
+        && gm.matches('(catch|basket|aviones|cocina|castillo|trivia|memo)_[0-9]{4}-[0-9]{2}')
+        && gm.split('_')[1] in [mesDe(request.time - duration.value(3, 'h')), mesDe(request.time)]
+        && request.resource.data.keys().hasOnly(['nombre', 'puntos', 'fecha'])
+        && request.resource.data.nombre is string && request.resource.data.nombre.size() >= 2 && request.resource.data.nombre.size() <= 14
+        && request.resource.data.puntos is int && request.resource.data.puntos > 0 && request.resource.data.puntos <= 1000000
+        && request.resource.data.fecha == request.time
+        && (resource == null || (gm.split('_')[0] == 'memo' ? request.resource.data.puntos <= resource.data.puntos : request.resource.data.puntos >= resource.data.puntos));
+      allow delete: if isAdmin();
     }
     match /ventas/{v} { allow read, write: if isAdmin(); }
     match /alias/{a} { allow read, write: if isAdmin(); }
