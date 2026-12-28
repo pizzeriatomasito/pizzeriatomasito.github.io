@@ -162,6 +162,14 @@ footer small{display:block;font-size:14px;margin-top:10px;opacity:.7}
 .inst .x{background:none;border:0;color:#fff;font-size:24px;line-height:1;padding:4px;cursor:pointer;opacity:.85}
 @keyframes instIn{from{transform:translateY(-30px);opacity:0}to{transform:none;opacity:1}}
 .inst{font-family:"Barlow Condensed",system-ui,sans-serif}
+.jg{--c:#141414;--t:#fff;background:#141414 radial-gradient(circle at 1px 1px,rgba(255,255,255,.07) 1px,transparent 0) 0 0/18px 18px;color:#fff;border-top:6px solid #fff}
+.jg h2{color:#fff}
+.jg-ico{display:flex;justify-content:center;gap:10px;margin-bottom:10px}
+.jg-ico span{width:52px;height:52px;border-radius:14px;background:#262626;display:grid;place-items:center;font-size:28px;box-shadow:0 4px 0 var(--red);animation:jgB 2.4s ease-in-out infinite}
+.jg-ico span:nth-child(2){animation-delay:.2s}.jg-ico span:nth-child(3){animation-delay:.4s}.jg-ico span:nth-child(4){animation-delay:.6s}.jg-ico span:nth-child(5){animation-delay:.8s}
+@keyframes jgB{0%,100%{transform:none}50%{transform:translateY(-6px)}}
+@media (prefers-reduced-motion:reduce){.jg-ico span{animation:none}}
+.jg-rk{display:inline-block;background:rgba(255,255,255,.1);border-radius:999px;padding:6px 16px;font-size:20px;margin:0 0 22px}
 </style>
 </head>
 <body>
@@ -217,10 +225,12 @@ footer small{display:block;font-size:14px;margin-top:10px;opacity:.7}
 </div></section>
 
 
-<section class="sec red" id="juegos"><div class="w" style="text-align:center">
+<section class="sec jg" id="juegos"><div class="w" style="text-align:center">
+<div class="jg-ico" aria-hidden="true"><span>🍕</span><span>🏀</span><span>✈️</span><span>🫒</span><span>🏰</span></div>
 <h2>Juegos Tomasito</h2>
-<p style="max-width:30ch;margin:0 auto 22px;font-size:24px">¿Esperando la pizza? Jugá desde el celu: solo, contra la compu o con los de tu mesa.</p>
-<a class="btn" style="background:#fff;color:var(--red);border-color:#fff" href="juegos/">Jugar ahora</a>
+<p style="max-width:30ch;margin:0 auto 10px;font-size:24px">¿Esperando la pizza? Jugá desde el celu: solo, contra la compu o con los de tu mesa.</p>
+<p class="jg-rk">🏆 Nuevo: <b>ranking del mes</b>. ¿Quién va primero?</p>
+<a class="btn" style="background:var(--red);color:#fff;border-color:var(--red)" href="juegos/">Jugar ahora</a>
 </div></section>
 
 <section class="sec paper club" id="club"><div class="w clubx">
