@@ -5607,9 +5607,9 @@ function pedirNombre(j, v){
       e.preventDefault(); const n = $("rkName").value.trim().replace(/\s+/g, " ");
       if (n.length < 2) { $("rkErr").textContent = "Poné al menos 2 letras."; return; }
       if (MALAS.test(n.normalize("NFD").replace(/[\u0300-\u036f]/g, ""))) { $("rkErr").textContent = "Elegí otro nombre, por favor."; return; }
-      ls.set("tomasito-rk-nombre", n); ls.set("tomasito-rk-no", ""); $("rkModal").hidden = true; res(n);
+      ls.set("tomasito-rk-nombre", n); ls.set("tomasito-rk-no", ""); $("rkModal").hidden = true; pie(); res(n);
     };
-    $("rkNo").onclick = () => { ls.set("tomasito-rk-no", "1"); $("rkModal").hidden = true; res(null); };
+    $("rkNo").onclick = () => { ls.set("tomasito-rk-no", "1"); $("rkModal").hidden = true; pie(); res(null); };
   });
 }
 async function enviar(j, v, n){
