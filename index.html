@@ -170,6 +170,18 @@ footer small{display:block;font-size:14px;margin-top:10px;opacity:.7}
 @keyframes jgB{0%,100%{transform:none}50%{transform:translateY(-6px)}}
 @media (prefers-reduced-motion:reduce){.jg-ico span{animation:none}}
 .jg-rk{display:inline-block;background:rgba(255,255,255,.1);border-radius:999px;padding:6px 16px;font-size:20px;margin:0 0 22px}
+.shr{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:1100;width:60px;height:60px;border-radius:50%;border:3px solid #fff;background:var(--red);color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.35);padding:0}
+.shr:active{transform:scale(.94)}
+@media(min-width:760px){.shr{bottom:24px;right:24px}}
+.shr-m{position:fixed;right:16px;bottom:calc(154px + env(safe-area-inset-bottom,0px));z-index:1100;background:#fff;color:#1a1a1a;border-radius:16px;padding:8px;box-shadow:0 10px 30px rgba(0,0,0,.35);display:flex;flex-direction:column;min-width:210px;font-family:"Barlow Condensed",system-ui,sans-serif}
+@media(min-width:760px){.shr-m{bottom:94px;right:24px}}
+.shr-m a,.shr-m button{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:10px;font-size:20px;font-weight:700;color:#1a1a1a;text-decoration:none;background:none;border:0;cursor:pointer;text-align:left;font-family:inherit}
+.shr-m a:hover,.shr-m button:hover{background:#f3f3f3}
+.shr-m svg{flex:none}
+.gg{margin-top:14px;padding:12px 14px;border-radius:10px;background:rgba(255,255,255,.06);display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:18px}
+.gg-st{color:#ff5a6e;letter-spacing:2px;font-size:20px}
+.gg a{font-weight:700;color:#ff8a99}
+.gg .gg-v{font-weight:600;opacity:.85}
 </style>
 </head>
 <body>
@@ -287,9 +299,9 @@ function st(l){var t=now(),i,w,h=hd(l,t.d);if(t.d!==1){for(i=0;i<h.length;i++){w
 for(i=0;i<h.length;i++){if(t.m<h[i][0])return{o:0,t:"Cerrado · abre hoy a las "+fm(h[i][0])}}}
 var d=(t.d+1)%7;if(d===1)return{o:0,t:"Cerrado · abre el martes a las "+fm(hd(l,2)[0][0])};return{o:0,t:"Cerrado · abre mañana a las "+fm(hd(l,d)[0][0])}}
 function botones(l){return '<a class="btn" href="'+l.fudo+'">Pedir</a>'+(l.py?'<a class="btn alt" href="'+l.py+'">PedidosYa</a>':'')+(l.rp?'<a class="btn alt" href="'+l.rp+'">Rappi</a>':'')+'<a class="btn alt" href="https://wa.me/'+l.wa+'">WhatsApp</a>'}
-var lh="",hs="",MQ=["Washington+486","14+de+Julio+4201"];
+var lh="",hs="",MQ=["Washington+486","14+de+Julio+4201"],GP=["ChIJ0SSeVzqj7ZURHpMELkLxfpI","ChIJgZNk8U677ZURtIiEXkUxiMk"];
 L0.forEach(function(l,k){var s=st(l);hs+='<span class="pill'+(s.o?' on':'')+'">'+l.n.replace(/\s+\d+$/,"")+": "+s.t+"</span>";
-lh+='<div class="card"><h3>'+l.n+'</h3><p class="mut" style="margin:0 0 10px">'+l.z+', Bahía Blanca · <a href="tel:+54'+l.tel.replace(/ /g,'')+'">'+l.tel+'</a></p><span class="pill'+(s.o?' on':'')+'">'+s.t+'</span><p>'+l.ht+'<br>Lunes cerrado</p>'+botones(l)+'<a class="btn alt" href="https://www.google.com/maps/search/?api=1&query='+MQ[k]+'+Bah%C3%ADa+Blanca">Mapa</a></div>'});
+lh+='<div class="card"><h3>'+l.n+'</h3><p class="mut" style="margin:0 0 10px">'+l.z+', Bahía Blanca · <a href="tel:+54'+l.tel.replace(/ /g,'')+'">'+l.tel+'</a></p><span class="pill'+(s.o?' on':'')+'">'+s.t+'</span><p>'+l.ht+'<br>Lunes cerrado</p>'+botones(l)+'<a class="btn alt" href="https://www.google.com/maps/search/?api=1&query='+MQ[k]+'+Bah%C3%ADa+Blanca&query_place_id='+GP[k]+'">Mapa</a><div class="gg"><span class="gg-st" aria-hidden="true">★★★★★</span><span><b>¿Ya probaste?</b> Contanos qué te pareció</span><a href="https://search.google.com/local/writereview?placeid='+GP[k]+'" target="_blank" rel="noopener">Dejá tu reseña en Google</a><a class="gg-v" href="https://www.google.com/maps/search/?api=1&query=Pizzer%C3%ADa+Tomasito&query_place_id='+GP[k]+'" target="_blank" rel="noopener">Ver opiniones</a></div></div>'});
 document.getElementById("locals").innerHTML=lh;document.getElementById("heroStatus").innerHTML=hs;
 var $=function(n){return"$"+n.toLocaleString("es-AR")};
 var C={
@@ -473,6 +485,30 @@ var t=document.getElementById("tentate");if(t&&IMG["Capresse"])t.style.backgroun
     document.getElementById("instOk").hidden = true;
   };
   if (ios && !app) { document.getElementById("instOk").textContent = "Cómo"; mostrar(); }
+})();
+</script>
+<button class="shr" id="shr" aria-label="Compartir la página" aria-haspopup="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg></button>
+<div class="shr-m" id="shrM" hidden>
+<a id="shrWa" target="_blank" rel="noopener"><svg width="22" height="22" viewBox="0 0 24 24" fill="#25d366" aria-hidden="true"><path d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2z"/></svg>WhatsApp</a>
+<a id="shrFb" target="_blank" rel="noopener"><svg width="22" height="22" viewBox="0 0 24 24" fill="#1877f2" aria-hidden="true"><path d="M22 12a10 10 0 10-11.6 9.9v-7H7.9V12h2.5V9.8c0-2.5 1.5-3.9 3.8-3.9 1.1 0 2.2.2 2.2.2v2.5h-1.3c-1.2 0-1.6.8-1.6 1.6V12h2.8l-.4 2.9h-2.3v7A10 10 0 0022 12z"/></svg>Facebook</a>
+<button id="shrCp"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#cf0a2c" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 012-2h10"/></svg><span id="shrCpT">Copiar el link</span></button>
+</div>
+<script>
+(function(){
+  var url = "https://pizzeriatomasito.github.io/", txt = "Mirá la carta de Pizzería Tomasito y pedí tu pizza al molde 🍕";
+  var b = document.getElementById("shr"), m = document.getElementById("shrM");
+  document.getElementById("shrWa").href = "https://wa.me/?text=" + encodeURIComponent(txt + " " + url);
+  document.getElementById("shrFb").href = "https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(url);
+  b.onclick = function(e){
+    e.stopPropagation();
+    if (navigator.share) { navigator.share({ title: "Pizzería Tomasito", text: txt, url: url }).catch(function(){}); return; }
+    m.hidden = !m.hidden;
+  };
+  document.getElementById("shrCp").onclick = function(){
+    var ok = function(){ document.getElementById("shrCpT").textContent = "¡Link copiado!"; setTimeout(function(){ m.hidden = true; document.getElementById("shrCpT").textContent = "Copiar el link"; }, 1400); };
+    if (navigator.clipboard) navigator.clipboard.writeText(url).then(ok, ok); else ok();
+  };
+  document.addEventListener("click", function(e){ if (!m.contains(e.target)) m.hidden = true; });
 })();
 </script>
 </body>
