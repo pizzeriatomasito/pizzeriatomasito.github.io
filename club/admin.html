@@ -73,6 +73,7 @@ td.n,th.n{text-align:right}
   <button data-t="tVentas">Cargar ventas</button>
   <button data-t="tPremios">Premios</button>
   <button data-t="tRed">Red</button>
+  <button data-t="tRank">Ranking</button>
   <button data-t="tSocios">Socios</button>
   <button data-t="tAvisos">Avisos</button>
   <button data-t="tAjustes">Ajustes</button>
@@ -164,6 +165,15 @@ td.n,th.n{text-align:right}
     <div class="row"><h3 style="flex:2">Canjes en la Red por mes</h3><input type="month" id="rMes" style="flex:0 0 170px"></div>
     <p class="mut small" style="margin:6px 0">Para mostrarle a cada comercio cuánta gente le mandaste y, si acordaron un precio, cuánto le tenés que pagar.</p>
     <div id="rResumen"></div>
+  </div>
+</section>
+
+<!-- RANKING JUEGOS -->
+<section id="tRank" hidden>
+  <div class="card">
+    <div class="row"><h3 style="flex:2">🏆 Ranking de los juegos</h3><select id="rkJ" style="flex:1"></select><input type="month" id="rkM" style="flex:0 0 170px"></div>
+    <p class="mut small" style="margin:6px 0">Los 30 mejores del mes. Borrá los puntajes imposibles o los nombres feos.</p>
+    <div id="rkT"></div>
   </div>
 </section>
 
@@ -289,11 +299,12 @@ async function unirDni(){
 
 document.querySelectorAll("nav.tabs button").forEach(b => b.onclick = () => {
   document.querySelectorAll("nav.tabs button").forEach(x => x.setAttribute("aria-current", x === b ? "page" : "false"));
-  ["tCaja","tCanjes","tVentas","tPremios","tRed","tSocios","tAvisos","tAjustes"].forEach(t => $(t).hidden = t !== b.dataset.t);
+  ["tCaja","tCanjes","tVentas","tPremios","tRed","tRank","tSocios","tAvisos","tAjustes"].forEach(t => $(t).hidden = t !== b.dataset.t);
   if (b.dataset.t === "tSocios") pintarSocios();
   if (b.dataset.t === "tAvisos") pintarAvisos();
   if (b.dataset.t === "tCanjes") pintarEntregados();
   if (b.dataset.t === "tRed") pintarResumenRed();
+  if (b.dataset.t === "tRank") pintarRanking();
 });
 
 // ---------- puntos: lógica central ----------
@@ -614,6 +625,19 @@ async function pintarResumenRed(){
   $("rResumen").innerHTML = `<table><tr><th>Comercio</th><th class="n">Canjes</th><th class="n">A pagar</th></tr>${Object.entries(g).map(([k, v]) => `<tr><td><b>${esc(partnerDe(k)?.nombre || k)}</b><br><span class="mut small">${Object.entries(v.premios).map(([n, c]) => c + " × " + esc(n)).join(" · ")}</span></td><td class="n">${v.n}</td><td class="n">${v.plata ? pesos(v.plata) : "sin cargo"}</td></tr>`).join("")}</table><p class="mut small">“A pagar” usa el precio acordado que tiene hoy cada premio.</p>`;
 }
 $("rMes").onchange = pintarResumenRed;
+
+// ---------- ranking de juegos ----------
+const RKJ = [["catch","Atrapá la aceituna"],["basket","Tiro al aro"],["aviones","Escuadrón Tomasito"],["cocina","Cocina Tomasito"],["castillo","Defendé el castillo"],["trivia","Trivia"],["memo","Memotest (menos es mejor)"]];
+$("rkJ").innerHTML = RKJ.map(([k, n]) => `<option value="${k}">${n}</option>`).join("");
+async function pintarRanking(){
+  if (!$("rkM").value) { const d = new Date(Date.now() - 3 * 3600e3); $("rkM").value = d.getUTCFullYear() + "-" + String(d.getUTCMonth() + 1).padStart(2, "0"); }
+  const j = $("rkJ").value, col = collection(db, "ranking", j + "_" + $("rkM").value, "puntajes");
+  $("rkT").innerHTML = '<p class="mut">Cargando…</p>';
+  const s = await getDocs(query(col, orderBy("puntos", j === "memo" ? "asc" : "desc"), limit(30)));
+  $("rkT").innerHTML = s.empty ? '<p class="mut">Nadie jugó a este juego ese mes.</p>' : `<table><tr><th>#</th><th>Nombre</th><th class="n">Puntaje</th><th>Fecha</th><th></th></tr>${s.docs.map((d, i) => `<tr><td>${i + 1}</td><td><b>${esc(d.data().nombre)}</b></td><td class="n">${pts(d.data().puntos)}</td><td class="small">${d.data().fecha ? fechaCorta(d.data().fecha) : ""}</td><td><button class="btn sec" data-rkdel="${d.id}">Borrar</button></td></tr>`).join("")}</table>`;
+  $("rkT").querySelectorAll("[data-rkdel]").forEach(b => b.onclick = async () => { if (!confirm("¿Borrar este puntaje del ranking?")) return; await deleteDoc(doc(col, b.dataset.rkdel)); pintarRanking(); });
+}
+$("rkJ").onchange = pintarRanking; $("rkM").onchange = pintarRanking;
 
 // ---------- socios ----------
 async function pintarSocios(){

@@ -104,7 +104,9 @@ service cloud.firestore {
         && gm.split('_')[1] in [mesDe(request.time - duration.value(3, 'h')), mesDe(request.time)]
         && request.resource.data.keys().hasOnly(['nombre', 'puntos', 'fecha'])
         && request.resource.data.nombre is string && request.resource.data.nombre.size() >= 2 && request.resource.data.nombre.size() <= 14
-        && request.resource.data.puntos is int && request.resource.data.puntos > 0 && request.resource.data.puntos <= 1000000
+        && request.resource.data.puntos is int && request.resource.data.puntos > 0
+        && request.resource.data.puntos <= (gm.split('_')[0] == 'castillo' ? 120 : gm.split('_')[0] == 'trivia' ? 300 : 100000)
+        && (gm.split('_')[0] != 'memo' || request.resource.data.puntos >= 6)
         && request.resource.data.fecha == request.time
         && (resource == null || (gm.split('_')[0] == 'memo' ? request.resource.data.puntos <= resource.data.puntos : request.resource.data.puntos >= resource.data.puntos));
       allow delete: if isAdmin();
