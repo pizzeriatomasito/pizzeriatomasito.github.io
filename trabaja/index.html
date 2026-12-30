@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Trabajá con nosotros · Pizzería Tomasito</title>
+<meta name="description" content="Sumate al equipo de Pizzería Tomasito en Bahía Blanca. Dejanos tus datos y tu CV.">
+<link rel="canonical" href="https://pizzeriatomasito.github.io/trabaja/">
+<link rel="icon" href="../logo.png">
+<meta name="theme-color" content="#cf0a2c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+[hidden]{display:none!important}
+:root{--paper:#fff;--ink:#1a1a1a;--red:#cf0a2c;--mut:#666;--line:#ddd;--field:#fff;--ok:#1f8a3b}
+@media (prefers-color-scheme:dark){:root{--paper:#141414;--ink:#f3f3f3;--mut:#aaa;--line:#333;--field:#1f1f1f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:500 20px/1.35 "Barlow Condensed",system-ui,sans-serif}
+h1,h2{font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase;line-height:1;margin:0}
+a{color:inherit}
+.top{background:var(--red);color:#fff;padding:26px 20px 40px;text-align:center}
+.top a.logo{display:inline-block;width:96px;height:96px;border-radius:50%;background:#fff;padding:6px;margin-bottom:14px}
+.top a.logo img{width:100%;height:100%;object-fit:contain}
+.top h1{font-size:clamp(44px,11vw,80px)}
+.top p{max-width:34ch;margin:12px auto 0;font-size:22px}
+.w{max-width:720px;margin:0 auto;padding:30px 20px 60px}
+.back{display:inline-block;margin-bottom:18px;color:var(--red);font-weight:700;text-decoration:none}
+form{display:grid;gap:18px}
+label{display:block;font-weight:700;font-size:19px;min-width:0}
+label>input:not([type=checkbox]),label>select,label>textarea{display:block;margin-top:6px}
+label small,.hint{font-weight:500;color:var(--mut);font-size:17px}
+input[type=text],input[type=tel],input[type=email],select,textarea{width:100%;font:500 20px "Barlow Condensed",system-ui,sans-serif;padding:12px 14px;border:2px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink)}
+input:focus,select:focus,textarea:focus{outline:3px solid rgba(207,10,44,.35);border-color:var(--red)}
+textarea{min-height:110px;resize:vertical}
+fieldset{min-width:0;border:2px solid var(--line);border-radius:10px;padding:12px 16px 14px;margin:0}
+legend{font-weight:700;font-size:19px;padding:0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px 10px}
+.chips label{display:flex;align-items:center;gap:8px;font-weight:600;border:2px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer}
+.chips input{width:20px;height:20px;accent-color:var(--red)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}@media(max-width:560px){.two{grid-template-columns:1fr}}
+.file{border:2px dashed var(--line);border-radius:10px;padding:18px;text-align:center;cursor:pointer}
+.file input{display:block;margin:10px auto 0;font:inherit;width:100%;max-width:100%}
+.ok-box{display:flex;gap:10px;align-items:flex-start;font-weight:500;font-size:18px}
+.ok-box input{width:22px;height:22px;margin-top:2px;flex:none;accent-color:var(--red)}
+.btn{display:inline-block;padding:14px 28px;font:400 24px Anton,Impact,sans-serif;text-transform:uppercase;letter-spacing:.03em;background:var(--red);color:#fff;border:0;border-radius:6px;cursor:pointer;justify-self:start}
+.btn:disabled{opacity:.6;cursor:wait}
+#msg{font-weight:700;font-size:20px;min-height:1.4em}
+#msg.err{color:var(--red)}
+.done{text-align:center;padding:40px 10px}
+.done h2{color:var(--red);font-size:clamp(36px,9vw,56px);margin-bottom:12px}
+footer{background:#1a1a1a;color:#bdbdbd;text-align:center;padding:26px 16px;font-size:17px}
+</style>
+</head>
+<body>
+<header class="top">
+<a class="logo" href="../" aria-label="Volver a Pizzería Tomasito"><img src="../logo.png" alt=""></a>
+<h1>Trabajá con nosotros</h1>
+<p>¿Te gustaría ser parte del equipo Tomasito? Dejanos tus datos y tu CV, y te contactamos cuando haya una búsqueda.</p>
+</header>
+
+<main class="w">
+<a class="back" href="../">← Volver a la página</a>
+
+<form id="f" novalidate>
+<label>Nombre y apellido
+<input type="text" id="nombre" autocomplete="name" maxlength="60" required></label>
+
+<div class="two">
+<label>Teléfono / WhatsApp
+<input type="tel" id="tel" autocomplete="tel" inputmode="tel" placeholder="Ej: 291 456 7890" required></label>
+<label>Email <small>(opcional)</small>
+<input type="email" id="email" autocomplete="email" maxlength="80"></label>
+</div>
+
+<label>¿En qué local te gustaría trabajar?
+<select id="local">
+<option value="cualquiera">En cualquiera de los dos</option>
+<option value="washington">Washington 486 (Villa Mitre)</option>
+<option value="14dejulio">14 de Julio 4201 (Patagonia)</option>
+</select></label>
+
+<fieldset><legend>¿Para qué puesto? <span class="hint">(podés marcar varios)</span></legend>
+<div class="chips" id="puestos">
+<label><input type="checkbox" value="Atención y caja">Atención y caja</label>
+<label><input type="checkbox" value="Mozo/a">Mozo/a</label>
+<label><input type="checkbox" value="Cocina / pizzero">Cocina / pizzero</label>
+<label><input type="checkbox" value="Delivery">Delivery</label>
+<label><input type="checkbox" value="Limpieza">Limpieza</label>
+<label><input type="checkbox" value="Otro">Otro</label>
+</div></fieldset>
+
+<fieldset><legend>Disponibilidad</legend>
+<div class="chips" id="disp">
+<label><input type="checkbox" value="Mediodía">Mediodía</label>
+<label><input type="checkbox" value="Noche">Noche</label>
+<label><input type="checkbox" value="Fines de semana">Fines de semana</label>
+</div></fieldset>
+
+<label>Contanos algo de vos <small>(experiencia, desde cuándo podés empezar, etc.)</small>
+<textarea id="msj" maxlength="600"></textarea></label>
+
+<label class="file">Tu CV <small>(PDF, Word o foto · hasta 2 MB)</small>
+<input type="file" id="cv" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></label>
+
+<label class="ok-box"><input type="checkbox" id="acepta"><span>Acepto que Pizzería Tomasito guarde estos datos y mi CV para búsquedas de personal. Puedo pedir que los borren cuando quiera escribiendo al <a href="https://wa.me/5492915111243">WhatsApp 291 511 1243</a>.</span></label>
+
+<button class="btn" id="enviar">Enviar</button>
+<p id="msg" role="status" aria-live="polite"></p>
+</form>
+
+<div class="done" id="listo" hidden>
+<h2>¡Gracias!</h2>
+<p>Recibimos tus datos. Si hay una búsqueda que encaje con vos, te escribimos.</p>
+<p><a class="back" href="../">← Volver a la página</a></p>
+</div>
+</main>
+
+<footer>Pizzería Tomasito® · Bahía Blanca</footer>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, collection, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { FB_CONFIG, normTel } from "../club/fb.js?v=2";
+
+// Sesión propia ("rrhh") para no tocar la sesión de socios del Club en el mismo navegador.
+const app = initializeApp(FB_CONFIG, "rrhh");
+const auth = getAuth(app), db = getFirestore(app);
+const $ = id => document.getElementById(id);
+const MAX = 2 * 1024 * 1024, PARTE = 900000;
+const TIPOS = ["application/pdf", "image/jpeg", "image/png", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"];
+const marcados = id => [...document.querySelectorAll("#" + id + " input:checked")].map(i => i.value);
+const msg = (t, err) => { $("msg").textContent = t; $("msg").className = err ? "err" : ""; };
+const leer = f => new Promise((ok, mal) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = mal; r.readAsDataURL(f); });
+
+$("f").addEventListener("submit", async e => {
+  e.preventDefault();
+  const nombre = $("nombre").value.trim(), tel = normTel($("tel").value), email = $("email").value.trim();
+  const f = $("cv").files[0];
+  if (nombre.length < 2) return msg("Escribí tu nombre y apellido.", 1);
+  if (!tel) return msg("Revisá el teléfono: tiene que tener la característica (ej. 291 456 7890).", 1);
+  if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return msg("Revisá el email.", 1);
+  if (!marcados("puestos").length) return msg("Marcá al menos un puesto.", 1);
+  if (f && f.size > MAX) return msg("El CV pesa más de 2 MB. Probá con un PDF más liviano o una foto.", 1);
+  if (f && !TIPOS.includes(f.type)) return msg("El CV tiene que ser PDF, Word, JPG o PNG.", 1);
+  if (!$("acepta").checked) return msg("Para enviar, marcá que aceptás que guardemos tus datos.", 1);
+  $("enviar").disabled = true; msg("Enviando…");
+  try {
+    if (!auth.currentUser) await signInAnonymously(auth);
+    const b64 = f ? await leer(f) : "";
+    const partes = []; for (let i = 0; i < b64.length; i += PARTE) partes.push(b64.slice(i, i + PARTE));
+    const ref = doc(collection(db, "postulaciones"));
+    const batch = writeBatch(db);
+    batch.set(ref, {
+      nombre, tel, email, local: $("local").value, puestos: marcados("puestos"), disp: marcados("disp").join(", "),
+      msj: $("msj").value.trim(), cvNombre: f ? f.name.slice(0, 100) : "", cvTipo: f ? f.type : "", cvBytes: f ? f.size : 0,
+      cvPartes: partes.length, acepta: true, uid: auth.currentUser.uid, fecha: serverTimestamp()
+    });
+    partes.forEach((d, i) => batch.set(doc(db, "postulaciones", ref.id, "cv", String(i)), { d }));
+    await batch.commit();
+    $("f").hidden = true; $("listo").hidden = false; scrollTo(0, 0);
+  } catch (err) {
+    console.error(err); msg("No pudimos enviarlo. Probá de nuevo en un rato o mandanos tu CV por WhatsApp al 291 511 1243.", 1);
+    $("enviar").disabled = false;
+  }
+});
+</script>
+</body>
+</html>

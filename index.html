@@ -125,6 +125,12 @@ header{position:absolute;top:env(safe-area-inset-top,0px);left:0;right:0;z-index
 .dock{position:fixed;left:0;right:0;bottom:0;z-index:1000;background:#1a1a1a;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:10px}
 .dock a{flex:1;text-align:center;margin:0;padding:11px 6px;font-size:19px;color:#fff}
 @media(min-width:760px){.dock{display:none}body{padding-bottom:0}}
+.nos{text-align:center}.nos-lead{font:400 clamp(24px,5vw,34px)/1.15 Anton,Impact,sans-serif;text-transform:uppercase;max-width:26ch;margin:-6px auto 26px}
+.nos-txt{max-width:62ch;margin:0 auto;font-size:21px;line-height:1.45;text-align:left}.nos-txt p{margin:0 0 14px}
+.nos-q{max-width:30ch;margin:22px auto 26px;padding:18px 22px;border-top:3px solid #fff;border-bottom:3px solid #fff;font:400 clamp(26px,6vw,40px)/1.1 Anton,Impact,sans-serif;text-transform:uppercase}
+.nos-btn{background:#fff!important;color:var(--red)!important;border-color:#fff!important;margin-top:10px}
+.rh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:18px 30px}.rh>div{flex:1 1 420px}.rh h2{text-align:left;margin-bottom:10px}.rh p{margin:0;font-size:21px;max-width:44ch}
+.rh .btn{background:#fff;color:var(--red);border-color:#fff;margin:0}
 footer{position:relative;background:#1a1a1a;color:#bdbdbd;text-align:center;padding:36px 0 40px;font-size:18px}
 footer img{width:84px;display:block;margin:0 auto 12px}
 footer small{display:block;font-size:14px;margin-top:10px;opacity:.7}
@@ -201,7 +207,7 @@ footer small{display:block;font-size:14px;margin-top:10px;opacity:.7}
 </head>
 <body>
 <header><button class="burger" id="bg" aria-label="Abrir menú" aria-expanded="false"><i></i><i></i><i></i></button><a class="tab" href="#" aria-label="Pizzería Tomasito"><img src="logo.png" alt="Pizzería Tomasito" width="92" height="92" onerror="this.replaceWith('TOMASITO')"></a></header>
-<div id="nav" hidden><button id="nx" aria-label="Cerrar">×</button><a href="#llegamos">¿Llegamos?</a><a href="#carta">La carta</a><a href="#locales">Locales</a><a href="#juegos">Juegos</a><a href="#club">Club</a></div>
+<div id="nav" hidden><button id="nx" aria-label="Cerrar">×</button><a href="#llegamos">¿Llegamos?</a><a href="#carta">La carta</a><a href="#nosotros">Nosotros</a><a href="#locales">Locales</a><a href="#juegos">Juegos</a><a href="#club">Club</a><a href="trabaja/">Trabajá con nosotros</a></div>
 
 <main id="home">
 <div class="hero"><div class="slides" id="slides"></div><div class="w">
@@ -230,9 +236,19 @@ footer small{display:block;font-size:14px;margin-top:10px;opacity:.7}
 
 <section class="sec paper" id="pdm" hidden><div class="w pdm" id="pdmbox"></div></section>
 
-<section class="sec red"><div class="w" style="text-align:center">
-<h2>Hecho a nuestra manera</h2>
-<p style="max-width:28ch;margin:0 auto;font-size:26px">Masa esponjosa, queso hasta el borde y sándwiches en masa de pizza.</p>
+<section class="sec red" id="nosotros"><div class="w nos">
+<h2>Somos Tomasito</h2>
+<p class="nos-lead">Somos tradición, sabor y pasión por lo que hacemos.</p>
+<div class="nos-txt">
+<p>Desde nuestros comienzos, elegimos mantener la esencia de la pizza al molde de tradición porteña, con personalidad propia, ingredientes seleccionados y nuestra particular manera de hacer las cosas.</p>
+<p>Con el tiempo crecimos, innovamos y sumamos nuevas propuestas. Pizzas clásicas y especiales, integrales, opciones sin TACC, sándwiches elaborados con nuestra propia masa de pizza y nuevas creaciones que nos invitan a salir de lo convencional.</p>
+</div>
+<blockquote class="nos-q">Porque respetar la tradición no significa dejar de reinventarnos.</blockquote>
+<div class="nos-txt">
+<p>Queremos ser parte de tus encuentros, tus juntadas con amigos, tus momentos en familia y de esos días en los que simplemente tenés ganas de comer algo rico.</p>
+<p><b>Te invitamos a conocernos, descubrir nuestros sabores y encontrar tu favorito.</b></p>
+</div>
+<a class="btn nos-btn" href="#carta">Ver la carta</a>
 </div></section>
 
 <section class="sec black" id="locales"><div class="w">
@@ -258,6 +274,12 @@ footer small{display:block;font-size:14px;margin-top:10px;opacity:.7}
 <p style="max-width:30ch;margin:0 auto 10px;font-size:24px">¿Esperando la pizza? Jugá desde el celu: solo, contra la compu o con los de tu mesa.</p>
 <p class="jg-rk">🏆 Nuevo: <b>ranking del mes</b>. ¿Quién va primero?</p>
 <a class="btn" style="background:var(--red);color:#fff;border-color:var(--red)" href="juegos/">Jugar ahora</a>
+</div></section>
+
+<section class="sec black" id="equipo"><div class="w rh">
+<div><h2>Trabajá con nosotros</h2>
+<p>¿Te gustaría ser parte del equipo Tomasito? Dejanos tus datos y tu CV, y te contactamos cuando haya una búsqueda.</p></div>
+<a class="btn" href="trabaja/">Dejar mi CV</a>
 </div></section>
 
 <section class="sec paper club" id="club"><div class="w clubx">
@@ -295,7 +317,7 @@ footer small{display:block;font-size:14px;margin-top:10px;opacity:.7}
 </main>
 
 <footer><img src="logo.png" alt="" width="84" height="84" onerror="this.remove()">Pizzería Tomasito® · Bahía Blanca · <a href="https://www.instagram.com/pizzeriatomasito">@pizzeriatomasito</a><br><a href="https://www.google.com/maps/search/?api=1&query=Washington+486+Bah%C3%ADa+Blanca">Washington 486 (Villa Mitre)</a> · <a href="tel:+542915111243">291 511 1243</a><br><a href="https://www.google.com/maps/search/?api=1&query=14+de+Julio+4201+Bah%C3%ADa+Blanca">14 de Julio 4201 (Patagonia)</a> · <a href="tel:+542914272721">291 427 2721</a>
-<small>Direcciones: <a href="https://www.argentina.gob.ar/georef">Servicio Georef – argentina.gob.ar/georef</a> · Mapa: © OpenStreetMap</small></footer>
+<a href="trabaja/">Trabajá con nosotros</a><br><small>Direcciones: <a href="https://www.argentina.gob.ar/georef">Servicio Georef – argentina.gob.ar/georef</a> · Mapa: © OpenStreetMap</small></footer>
 
 <div class="dock"><a class="btn" href="https://menu.fu.do/pizzer%C3%ADatomasito">Pedir Washington</a><a class="btn alt" href="https://menu.fu.do/pizzeriatomasitopatagonia">Pedir 14 de Julio</a></div>
 

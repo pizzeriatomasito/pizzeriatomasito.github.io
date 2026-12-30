@@ -111,6 +111,32 @@ service cloud.firestore {
         && (resource == null || (gm.split('_')[0] == 'memo' ? request.resource.data.puntos <= resource.data.puntos : request.resource.data.puntos >= resource.data.puntos));
       allow delete: if isAdmin();
     }
+    // RRHH: cualquiera (sesión anónima) deja su postulación con CV; solo el admin la lee o la borra.
+    match /postulaciones/{p} {
+      allow read, update, delete: if isAdmin();
+      allow create: if signed() && request.resource.data.keys().hasOnly(['nombre', 'tel', 'email', 'local', 'puestos', 'disp', 'msj', 'cvNombre', 'cvTipo', 'cvBytes', 'cvPartes', 'acepta', 'uid', 'fecha'])
+        && request.resource.data.nombre is string && request.resource.data.nombre.size() >= 2 && request.resource.data.nombre.size() <= 60
+        && request.resource.data.tel is string && request.resource.data.tel.matches('[0-9]{10}')
+        && request.resource.data.email is string && request.resource.data.email.size() <= 80
+        && request.resource.data.local in ['cualquiera', 'washington', '14dejulio']
+        && request.resource.data.puestos is list && request.resource.data.puestos.size() >= 1 && request.resource.data.puestos.size() <= 6
+        && request.resource.data.disp is string && request.resource.data.disp.size() <= 60
+        && request.resource.data.msj is string && request.resource.data.msj.size() <= 600
+        && request.resource.data.cvNombre is string && request.resource.data.cvNombre.size() <= 100
+        && request.resource.data.cvTipo is string && request.resource.data.cvTipo.size() <= 80
+        && request.resource.data.cvBytes is int && request.resource.data.cvBytes <= 2097152
+        && request.resource.data.cvPartes is int && request.resource.data.cvPartes >= 0 && request.resource.data.cvPartes <= 4
+        && request.resource.data.acepta == true && request.resource.data.uid == request.auth.uid
+        && request.resource.data.fecha == request.time;
+      // El CV va partido en pedazos (Firestore admite hasta 1 MB por documento).
+      match /cv/{n} {
+        allow read, delete: if isAdmin();
+        allow create: if signed() && n in ['0', '1', '2', '3']
+          && getAfter(/databases/$(database)/documents/postulaciones/$(p)).data.uid == request.auth.uid
+          && int(n) < getAfter(/databases/$(database)/documents/postulaciones/$(p)).data.cvPartes
+          && request.resource.data.keys().hasOnly(['d']) && request.resource.data.d is string && request.resource.data.d.size() <= 900000;
+      }
+    }
     match /ventas/{v} { allow read, write: if isAdmin(); }
     match /alias/{a} { allow read, write: if isAdmin(); }
 

@@ -74,6 +74,7 @@ td.n,th.n{text-align:right}
   <button data-t="tPremios">Premios</button>
   <button data-t="tRed">Red</button>
   <button data-t="tRank">Ranking</button>
+  <button data-t="tRRHH">RRHH</button>
   <button data-t="tSocios">Socios</button>
   <button data-t="tAvisos">Avisos</button>
   <button data-t="tAjustes">Ajustes</button>
@@ -174,6 +175,15 @@ td.n,th.n{text-align:right}
     <div class="row"><h3 style="flex:2">🏆 Ranking de los juegos</h3><select id="rkJ" style="flex:1"></select><input type="month" id="rkM" style="flex:0 0 170px"></div>
     <p class="mut small" style="margin:6px 0">Los 30 mejores del mes. Borrá los puntajes imposibles o los nombres feos.</p>
     <div id="rkT"></div>
+  </div>
+</section>
+
+<!-- RRHH -->
+<section id="tRRHH" hidden>
+  <div class="card">
+    <div class="row"><h3 style="flex:2">📄 Postulaciones (Trabajá con nosotros)</h3><select id="rhL" style="flex:1"><option value="">Todos los locales</option><option value="washington">Washington</option><option value="14dejulio">14 de Julio</option><option value="cualquiera">Cualquiera</option></select></div>
+    <p class="mut small" style="margin:6px 0">Llegan desde pizzeriatomasito.github.io/trabaja. Tocá "Ver CV" para abrirlo o descargarlo.</p>
+    <div id="rhT"></div>
   </div>
 </section>
 
@@ -299,12 +309,13 @@ async function unirDni(){
 
 document.querySelectorAll("nav.tabs button").forEach(b => b.onclick = () => {
   document.querySelectorAll("nav.tabs button").forEach(x => x.setAttribute("aria-current", x === b ? "page" : "false"));
-  ["tCaja","tCanjes","tVentas","tPremios","tRed","tRank","tSocios","tAvisos","tAjustes"].forEach(t => $(t).hidden = t !== b.dataset.t);
+  ["tCaja","tCanjes","tVentas","tPremios","tRed","tRank","tRRHH","tSocios","tAvisos","tAjustes"].forEach(t => $(t).hidden = t !== b.dataset.t);
   if (b.dataset.t === "tSocios") pintarSocios();
   if (b.dataset.t === "tAvisos") pintarAvisos();
   if (b.dataset.t === "tCanjes") pintarEntregados();
   if (b.dataset.t === "tRed") pintarResumenRed();
   if (b.dataset.t === "tRank") pintarRanking();
+  if (b.dataset.t === "tRRHH") pintarRRHH();
 });
 
 // ---------- puntos: lógica central ----------
@@ -629,6 +640,46 @@ $("rMes").onchange = pintarResumenRed;
 // ---------- ranking de juegos ----------
 const RKJ = [["catch","Atrapá la aceituna"],["basket","Tiro al aro"],["aviones","Escuadrón Tomasito"],["cocina","Cocina Tomasito"],["castillo","Defendé el castillo"],["trivia","Trivia"],["memo","Memotest (menos es mejor)"]];
 $("rkJ").innerHTML = RKJ.map(([k, n]) => `<option value="${k}">${n}</option>`).join("");
+async function pintarRRHH(){
+  $("rhT").innerHTML = '<p class="mut">Cargando…</p>';
+  const LOC = { washington: "Washington", "14dejulio": "14 de Julio", cualquiera: "Cualquiera" };
+  try {
+    const snap = await getDocs(query(collection(db, "postulaciones"), orderBy("fecha", "desc"), limit(200)));
+    const f = $("rhL").value;
+    const docs = snap.docs.filter(d => !f || d.data().local === f);
+    if (!docs.length) { $("rhT").innerHTML = '<p class="mut">Todavía no hay postulaciones.</p>'; return; }
+    $("rhT").innerHTML = docs.map(d => { const p = d.data(), fe = p.fecha && p.fecha.toDate ? p.fecha.toDate().toLocaleDateString("es-AR") : "";
+      return `<div style="border-top:1px solid var(--line);padding:12px 0">
+        <div class="row" style="justify-content:space-between"><b style="font-size:20px">${esc(p.nombre)}</b><span class="mut small">${fe} · ${esc(LOC[p.local] || p.local)}</span></div>
+        <div class="small">${esc((p.puestos || []).join(", "))}${p.disp ? " · " + esc(p.disp) : ""}</div>
+        ${p.msj ? `<p class="small" style="margin:6px 0;white-space:pre-wrap">${esc(p.msj)}</p>` : ""}
+        <div class="row" style="margin-top:8px">
+          <a class="btn sec" style="text-decoration:none" href="https://wa.me/549${esc(p.tel)}" target="_blank" rel="noopener">WhatsApp ${esc(p.tel)}</a>
+          ${p.email ? `<a class="btn sec" style="text-decoration:none" href="mailto:${esc(p.email)}">Mail</a>` : ""}
+          ${p.cvPartes ? `<button class="btn" data-rhcv="${d.id}">Ver CV</button>` : '<span class="mut small">Sin CV adjunto</span>'}
+          <button class="btn sec" data-rhdel="${d.id}">Borrar</button>
+        </div></div>`; }).join("");
+    $("rhT").querySelectorAll("[data-rhcv]").forEach(b => b.onclick = async () => {
+      const id = b.dataset.rhcv, p = docs.find(x => x.id === id).data(); b.disabled = true; b.textContent = "Abriendo…";
+      try {
+        let b64 = ""; for (let i = 0; i < p.cvPartes; i++) b64 += (await getDoc(doc(db, "postulaciones", id, "cv", String(i)))).data().d;
+        const bin = atob(b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+        const url = URL.createObjectURL(new Blob([u8], { type: p.cvTipo || "application/octet-stream" }));
+        const a = document.createElement("a"); a.href = url; a.target = "_blank"; a.rel = "noopener";
+        if (!/^(application\/pdf|image\/)/.test(p.cvTipo)) a.download = p.cvNombre || "cv";
+        a.click(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+      } catch (e) { alert("No se pudo abrir el CV: " + e.message); }
+      b.disabled = false; b.textContent = "Ver CV";
+    });
+    $("rhT").querySelectorAll("[data-rhdel]").forEach(b => b.onclick = async () => {
+      if (!confirm("¿Borrar esta postulación y su CV?")) return;
+      const id = b.dataset.rhdel, p = docs.find(x => x.id === id).data(), batch = writeBatch(db);
+      for (let i = 0; i < (p.cvPartes || 0); i++) batch.delete(doc(db, "postulaciones", id, "cv", String(i)));
+      batch.delete(doc(db, "postulaciones", id)); await batch.commit(); pintarRRHH();
+    });
+  } catch (e) { $("rhT").innerHTML = `<p class="mut">No se pudo cargar (${esc(e.code || e.message)}). ¿Están publicadas las reglas nuevas?</p>`; }
+}
+$("rhL").onchange = pintarRRHH;
 async function pintarRanking(){
   if (!$("rkM").value) { const d = new Date(Date.now() - 3 * 3600e3); $("rkM").value = d.getUTCFullYear() + "-" + String(d.getUTCMonth() + 1).padStart(2, "0"); }
   const j = $("rkJ").value, col = collection(db, "ranking", j + "_" + $("rkM").value, "puntajes");
