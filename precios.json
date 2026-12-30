@@ -194,13 +194,13 @@
 "33": {
 "nombre": "Crudo y Rucula",
 "precio": 41800,
-"activo": true,
+"activo": false,
 "cat": "Pizzas"
 },
 "34": {
 "nombre": "Media Crudo y Rúcula (1/2)",
 "precio": 21100,
-"activo": true,
+"activo": false,
 "cat": "Media pizza"
 },
 "35": {
@@ -278,13 +278,13 @@
 "47": {
 "nombre": "Capresse",
 "precio": 28900,
-"activo": true,
+"activo": false,
 "cat": "Pizzas"
 },
 "48": {
 "nombre": "Media Caprese (1/2)",
 "precio": 16100,
-"activo": true,
+"activo": false,
 "cat": "Media pizza"
 },
 "49": {
@@ -564,7 +564,7 @@
 "cat": "Cervezas Mesa"
 },
 "95": {
-"nombre": "Stout (jarra)",
+"nombre": "PLAYITA (jarra)",
 "precio": 18100,
 "activo": true,
 "cat": "Cervezas Mesa"
