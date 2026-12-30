@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /club/admin.html
+Disallow: /club/red.html
+
+Sitemap: https://pizzeriatomasito.github.io/sitemap.xml
