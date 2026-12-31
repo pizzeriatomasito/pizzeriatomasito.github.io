@@ -194,13 +194,13 @@
 "33": {
 "nombre": "Crudo y Rucula",
 "precio": 41800,
-"activo": false,
+"activo": true,
 "cat": "Pizzas"
 },
 "34": {
 "nombre": "Media Crudo y Rúcula (1/2)",
 "precio": 21100,
-"activo": false,
+"activo": true,
 "cat": "Media pizza"
 },
 "35": {
