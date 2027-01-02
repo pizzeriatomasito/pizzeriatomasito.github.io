@@ -25,7 +25,9 @@ header.top .w{display:flex;align-items:center;gap:12px}
 header.top img{width:52px;height:52px;border-radius:50%;background:#fff}
 header.top h1{font-size:30px}
 header.top small{display:block;font-size:16px;opacity:.9;text-transform:none;font-family:"Barlow Condensed",sans-serif}
-header.top .out{margin-left:auto;background:rgba(255,255,255,.15);border:0;color:#fff;border-radius:999px;padding:6px 14px;font-size:16px;cursor:pointer}
+header.top .hdr-acc{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+header.top .home{display:inline-flex;align-items:center;gap:6px;background:#fff;color:var(--red);text-decoration:none;border-radius:999px;padding:7px 14px 7px 11px;font:700 17px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap}
+header.top .out{background:rgba(255,255,255,.15);border:0;color:#fff;border-radius:999px;padding:6px 14px;font-size:16px;cursor:pointer}
 .card{background:var(--soft);border-radius:18px;padding:18px;margin:16px 0}
 .mut{color:var(--mut)}
 label{display:block;font-weight:600;margin:12px 0 4px}
@@ -92,7 +94,8 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 <header class="top"><div class="w">
   <a href="../"><img src="../logo.png" alt="Pizzería Tomasito"></a>
   <div><h1>Club Tomasito</h1><small>Cada compra suma. Canjeá por pizza.</small></div>
-  <button class="out" id="salir" hidden>Salir</button>
+  <div class="hdr-acc"><a class="home" href="../" aria-label="Ir a la página de inicio de Pizzería Tomasito"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 3 2 11.5h3V21h5.5v-6h3v6H19v-9.5h3z"/></svg>Inicio</a>
+  <button class="out" id="salir" hidden>Salir</button></div>
 </div></header>
 
 <main class="w">
