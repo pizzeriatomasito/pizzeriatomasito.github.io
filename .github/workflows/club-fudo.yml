@@ -31,6 +31,7 @@ jobs:
         run: |
           fin=$(( $(date +%s) + 350*60 ))
           while [ "$(date +%s)" -lt "$fin" ]; do
+            git pull -q --ff-only || true   # toma los cambios del script sin esperar a la próxima corrida
             python scripts/club_fudo.py || echo "Fallo esta vuelta; sigo en 5 minutos"
             sleep 300
           done
