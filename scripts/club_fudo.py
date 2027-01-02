@@ -4,6 +4,8 @@ Corre cada 5 minutos desde GitHub Actions. Lee las ventas nuevas por la API de F
 o DNI del cliente (cliente asignado en Fudo, nombre escrito en la venta o comentario) y suma los puntos
 en Firestore con las mismas reglas que el panel (club/admin.html, función sumarCompra).
 Si el comentario dice "no sumar", la venta no suma. Las ventas de PedidosYa y Rappi no suman.
+Control de uso raro: si un número ya sumó una compra ese día (config/club.topeDia, por defecto 1), la venta
+siguiente queda retenida en "retenidas/" hasta que un admin la autorice o la rechace desde el panel.
 """
 import json, os, re, sys, urllib.request, urllib.error
 from datetime import datetime, timedelta, timezone
@@ -182,8 +184,10 @@ def main():
     desde = max((est.get("hasta") or ahora) - timedelta(hours=3), inicio)
     tok = req("https://auth.fu.do/api", {"apiKey": os.environ["FUDO_API_KEY"].strip(), "apiSecret": os.environ["FUDO_API_SECRET"].strip()})["token"]
     ventas, inc = ventas_desde(tok, desde)
-    sumadas = sin_id = salteadas = 0
+    sumadas = sin_id = salteadas = retenidas = 0
     dni_cache = {}
+    tope = int(cfg.get("topeDia") or 1)
+    from google.cloud import firestore
 
     for v in ventas:
         a = v["attributes"]
@@ -204,12 +208,38 @@ def main():
                 dni_cache[dni] = d.to_dict().get("tel", "") if d.exists else ""
             tel = dni_cache[dni] or ("D" + dni)
         fecha = datetime.fromisoformat(a["closedAt"].replace("Z", "+00:00"))
+        if db.document(f"retenidas/{vid}").get().exists:
+            continue
+        n_hoy = compras_del_dia(db, tel, fecha)
+        if n_hoy >= tope:
+            db.document(f"retenidas/{vid}").set({"tel": tel, "nombre": nombre, "monto": round(float(a["total"])), "fecha": fecha, "local": LOCAL,
+                "comprasHoy": n_hoy, "detalle": " · ".join(x for x in [a.get("customerName") or "", a.get("comment") or ""] if x)[:200],
+                "estado": "pendiente", "creada": firestore.SERVER_TIMESTAMP})
+            retenidas += 1
+            print(f"{vid}: retenida (ese número ya sumó {n_hoy} compra(s) hoy)"); continue
         r = sumar(db, cfg, tel, float(a["total"]), fecha, vid, nombre)
         if r:
             sumadas += 1
             print(f"{vid}: +{r} pts")
-    est_ref.set({"hasta": ahora, "ultima": ahora, "vistas": len(ventas), "sumadas": sumadas, "sinIdentificar": sin_id, "excluidas": salteadas, "pausaHasta": None}, merge=True)
-    print(f"Ventas revisadas: {len(ventas)} · sumaron: {sumadas} · sin teléfono ni DNI: {sin_id} · excluidas: {salteadas}")
+    # Las que el admin autorizó en el panel se suman ahora con las reglas de siempre.
+    for d in db.collection("retenidas").where("estado", "==", "aprobada").stream():
+        x = d.to_dict()
+        r = sumar(db, cfg, x["tel"], float(x["monto"]), x["fecha"], d.id, x.get("nombre") or "")
+        d.reference.update({"estado": "sumada", "puntos": r or 0, "sumada": firestore.SERVER_TIMESTAMP})
+        print(f"{d.id}: autorizada, +{r} pts")
+    est_ref.set({"hasta": ahora, "ultima": ahora, "vistas": len(ventas), "sumadas": sumadas, "sinIdentificar": sin_id, "excluidas": salteadas, "retenidas": retenidas, "pausaHasta": None}, merge=True)
+    print(f"Ventas revisadas: {len(ventas)} · sumaron: {sumadas} · sin teléfono ni DNI: {sin_id} · excluidas: {salteadas} · retenidas: {retenidas}")
+
+
+def compras_del_dia(db, tel, fecha):
+    """Cuántas compras ya sumó este número en el mismo día (hora de Argentina), automáticas o cargadas a mano."""
+    dia = fecha.astimezone(AR).date()
+    n = 0
+    for d in db.collection("ventas").where("tel", "==", tel).stream():
+        f = (d.to_dict() or {}).get("fecha")
+        if hasattr(f, "astimezone") and f.astimezone(AR).date() == dia:
+            n += 1
+    return n
 
 
 def sumar(db, cfg, tel, monto, fecha, vid, nombre):

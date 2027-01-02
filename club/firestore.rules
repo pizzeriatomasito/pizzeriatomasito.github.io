@@ -137,6 +137,12 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['d']) && request.resource.data.d is string && request.resource.data.d.size() <= 900000;
       }
     }
+    // Compras retenidas por uso raro (las crea el sincronizador de Fudo); el admin solo las autoriza o rechaza.
+    match /retenidas/{r} {
+      allow read: if isAdmin();
+      allow update: if isAdmin() && resource.data.estado == 'pendiente' && request.resource.data.estado in ['aprobada', 'rechazada']
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'decidio', 'decidido']);
+    }
     match /ventas/{v} { allow read, write: if isAdmin(); }
     match /alias/{a} { allow read, write: if isAdmin(); }
 

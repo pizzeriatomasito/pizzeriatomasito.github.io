@@ -68,7 +68,7 @@ td.n,th.n{text-align:right}
 
 <div id="vApp" hidden>
 <nav class="tabs">
-  <button data-t="tCaja" aria-current="page">Caja</button>
+  <button data-t="tCaja" aria-current="page">Caja <span id="retBadge" hidden style="background:var(--red);color:#fff;border-radius:999px;padding:0 7px;font-size:13px;margin-left:2px"></span></button>
   <button data-t="tCanjes">Canjes <span id="nPend"></span></button>
   <button data-t="tVentas">Cargar ventas</button>
   <button data-t="tPremios">Premios</button>
@@ -83,6 +83,11 @@ td.n,th.n{text-align:right}
 
 <!-- CAJA -->
 <section id="tCaja">
+  <div class="card" id="retCard" hidden style="border:2px solid var(--red);margin-bottom:14px">
+    <h3>⚠️ Compras para autorizar</h3>
+    <p class="mut small" style="margin:4px 0 8px">Estos números ya sumaron una compra en el día. Revisá que sea el cliente de verdad antes de autorizar. Al autorizar, los puntos se suman en los próximos 5 minutos.</p>
+    <div id="retList"></div>
+  </div>
   <div class="grid2">
     <div class="card">
       <h3>Buscar socio</h3>
@@ -279,6 +284,7 @@ function iniciar(){
   unsub.push(onSnapshot(collection(db, "premios"), s => { PREMIOS = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => a.puntos - b.puntos); pintarPremios(); }));
   unsub.push(onSnapshot(collection(db, "partners"), s => { PARTNERS = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => (a.nombre || "").localeCompare(b.nombre || "")); pintarRed(); pintarPremios(); }));
   unsub.push(onSnapshot(query(collection(db, "canjes"), where("estado", "==", "pendiente")), s => pintarPendientes(s.docs.map(d => ({ id: d.id, ...d.data() })))));
+  unsub.push(onSnapshot(query(collection(db, "retenidas"), where("estado", "==", "pendiente")), s => pintarRetenidas(s.docs.map(d => ({ id: d.id, ...d.data() })))));
   fetch("../precios.json", { cache: "no-store" }).then(r => r.json()).then(j => { PROD = j; migrarPremios(); $("prodList").innerHTML = Object.entries(j).filter(([,v]) => v.activo && v.precio > 0).map(([k,v]) => `<option value="${esc(k + " · " + v.nombre + " · " + pesos(v.precio))}">`).join(""); }).catch(() => {});
   pintarAjustes();
   unirDni().catch(e => console.warn(e));
@@ -442,6 +448,18 @@ async function abrirFicha(tel){
 }
 
 // ---------- canjes ----------
+function pintarRetenidas(list){
+  list.sort((a, b) => (a.fecha?.seconds || 0) - (b.fecha?.seconds || 0));
+  $("retCard").hidden = !list.length; $("retBadge").hidden = !list.length; $("retBadge").textContent = list.length;
+  $("retList").innerHTML = list.map(r => { const f = r.fecha?.toDate ? r.fecha.toDate() : null;
+    return `<div style="border-top:1px solid var(--line);padding:10px 0">
+      <div class="row" style="justify-content:space-between"><b>${esc(r.nombre || "Sin nombre")} · ${esc(r.tel)}</b><span class="mut small">${f ? f.toLocaleDateString("es-AR") + " " + f.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" }) : ""} · ${esc(r.local || "")}</span></div>
+      <div class="small">Compra de ${pesos(r.monto)} · ya tenía ${r.comprasHoy || 1} compra${(r.comprasHoy || 1) > 1 ? "s" : ""} ese día${r.detalle ? " · Fudo: " + esc(r.detalle) : ""}</div>
+      <div class="row" style="margin-top:8px"><button class="btn" data-retok="${esc(r.id)}">Autorizar</button><button class="btn sec" data-retno="${esc(r.id)}">Rechazar</button><button class="btn sec" data-retver="${esc(r.tel)}">Ver historial</button></div></div>`; }).join("");
+  $("retList").querySelectorAll("[data-retok]").forEach(b => b.onclick = () => updateDoc(doc(db, "retenidas", b.dataset.retok), { estado: "aprobada", decidio: ME.email, decidido: serverTimestamp() }));
+  $("retList").querySelectorAll("[data-retno]").forEach(b => b.onclick = () => { if (confirm("¿Rechazar? Esta compra no va a sumar puntos.")) updateDoc(doc(db, "retenidas", b.dataset.retno), { estado: "rechazada", decidio: ME.email, decidido: serverTimestamp() }); });
+  $("retList").querySelectorAll("[data-retver]").forEach(b => b.onclick = () => abrirFicha(b.dataset.retver));
+}
 function pintarPendientes(list){
   list.sort((a,b) => (a.creado?.seconds||0) - (b.creado?.seconds||0));
   const vig = list.filter(c => !c.vence || c.vence.toMillis() > Date.now());
