@@ -367,8 +367,10 @@ var L0=[
  {n:"Washington 486",z:"Villa Mitre",wa:"5492915111243",tel:"291 511 1243",fudo:"https://menu.fu.do/pizzer%C3%ADatomasito",rp:"https://www.rappi.com.ar/restaurantes/271762-pizzeria-tomasito-patagonia",py:"https://www.pedidosya.com.ar/restaurantes/bahia-blanca/pizzeria-tomasito-villa-mitre-6ddcd890-b189-4ae1-89aa-b2f4a9d9bc54-menu",h:[[690,840],[1200,1440]],hd:{0:[[1200,1440]]},ht:"Mediodía 11:30 a 14:00 (martes a sábado) · Noche 20:00 a 00:00",color:"#cf0a2c",
   zona:[[-38.698773,-62.2663485],[-38.7013663,-62.2715479],[-38.703504,-62.2699302],[-38.7183922,-62.2890185],[-38.7413495,-62.2592788],[-38.737961,-62.254979],[-38.7465845,-62.2431344],[-38.7440978,-62.2398642],[-38.7457467,-62.2376815],[-38.743579,-62.2350793],[-38.747737,-62.2276779],[-38.7358436,-62.2129261],[-38.7308105,-62.2150789],[-38.7253302,-62.2222466],[-38.7218448,-62.2265771],[-38.7198047,-62.2240281],[-38.7182031,-62.2259177],[-38.7140755,-62.2217481],[-38.7154793,-62.2239652],[-38.7122626,-62.2272286],[-38.7138152,-62.2310949],[-38.7126209,-62.2370116],[-38.7111408,-62.2399754],[-38.7035721,-62.2506254],[-38.7061273,-62.2532973],[-38.7087666,-62.257171],[-38.7070409,-62.2580349],[-38.705707,-62.2611695],[-38.7041241,-62.262188],[-38.7030369,-62.2638501],[-38.6988736,-62.2664142],[-38.698773,-62.2663485]]},
  {n:"14 de Julio 4201",z:"Patagonia",wa:"5492914272721",tel:"291 427 2721",fudo:"https://menu.fu.do/pizzeriatomasitopatagonia",rp:"https://www.rappi.com.ar/restaurantes/213853-pizzeria-tomasito-patagonia",py:"https://www.pedidosya.com.ar/restaurantes/bahia-blanca/pizzeria-tomasito-patagonia-ab04d17a-a302-4778-9458-06d48a2825e3-menu",h:[[1200,1440]],ht:"Solo noche: 20:00 a 00:00",color:"#1f6fd1",
-  zona:[]}
+  zona:[],zonas:[[[-38.7123836,-62.2280264],[-38.7267491,-62.209699],[-38.7168049,-62.1978973],[-38.7200361,-62.1935843],[-38.713021,-62.1849368],[-38.7120164,-62.1836708],[-38.7077467,-62.1846793],[-38.6994243,-62.1969746],[-38.6945425,-62.1909557],[-38.6861013,-62.2021566],[-38.6828351,-62.1977578],[-38.6837563,-62.200161],[-38.679686,-62.2055684],[-38.6825336,-62.2091303],[-38.6784966,-62.2144089],[-38.6791834,-62.224537],[-38.6820195,-62.2236689],[-38.6909637,-62.235063],[-38.6996388,-62.2451266],[-38.7123836,-62.2280264]],[[-38.6763151,-62.2283101],[-38.6708538,-62.2219157],[-38.6661628,-62.2292113],[-38.6709208,-62.2347045],[-38.6655596,-62.2438455],[-38.669212,-62.2487378],[-38.6750419,-62.2397256],[-38.6798998,-62.2456479],[-38.6832499,-62.2396398],[-38.6763151,-62.2283101]]]}
 ];
+// Cada local puede tener una o varias zonas (14 de Julio tiene dos, dibujadas en My Maps "tomasito patagonia").
+L0.forEach(function(l){l.zonas=l.zonas||(l.zona.length?[l.zona]:[])});
 function now(){var p=new Intl.DateTimeFormat("en-US",{timeZone:"America/Argentina/Buenos_Aires",weekday:"short",hour:"numeric",minute:"numeric",hourCycle:"h23"}).formatToParts(new Date()),o={};p.forEach(function(x){o[x.type]=x.value});return{d:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].indexOf(o.weekday),m:+o.hour*60+ +o.minute}}
 function fm(m){return String(Math.floor(m/60)%24).padStart(2,"0")+":"+String(m%60).padStart(2,"0")}
 function hd(l,d){return(l.hd&&l.hd[d])||l.h}
@@ -422,7 +424,7 @@ if(window.L&&L.map){
  mapa=L.map("zmap",{scrollWheelZoom:false,dragging:!tactil,touchZoom:true,maxBounds:[[-38.86,-62.48],[-38.60,-62.05]],maxBoundsViscosity:1,minZoom:11});
  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"&copy; OpenStreetMap"}).addTo(mapa);
  var b=null;
- L0.forEach(function(l){if(l.zona.length){var p=L.polygon(l.zona,{color:l.color,weight:2,fillOpacity:.15}).addTo(mapa);b=b?b.extend(p.getBounds()):p.getBounds()}});
+ L0.forEach(function(l){l.zonas.forEach(function(r){var p=L.polygon(r,{color:l.color,weight:2,fillOpacity:.15}).addTo(mapa);b=b?b.extend(p.getBounds()):p.getBounds()})});
  var B0=b?b.extend([[-38.692,-62.22],[-38.705,-62.30]]):null;
  window.centrarMapa=function(){if(B0)mapa.fitBounds(B0,{padding:[12,12]});else mapa.setView([-38.715,-62.26],12)};
  centrarMapa();
@@ -454,15 +456,15 @@ function recorrido(p){
 function resolver(lat,lng,texto){
  var p=[lat,lng];verMapa();
  if(mapa){if(pin)pin.remove();pin=L.marker(p).addTo(mapa);mapa.setView(p,Math.max(mapa.getZoom(),14))}
- var cand=L0.filter(function(l){return l.zona.length&&dentro(l.zona,lat,lng)});
- var ref=function(l){return l.pos||(l.zona.length?centro(l.zona):null)};
+ var cand=L0.filter(function(l){return l.zonas.some(function(r){return dentro(r,lat,lng)})});
+ var ref=function(l){return l.pos||(l.zonas.length?centro(l.zonas[0]):null)};
  var cerca=function(ls){return ls.filter(ref).sort(function(a,b){return km(ref(a),p)-km(ref(b),p)})[0]||ls[0]};
  if(cand.length){
   var l=cerca(cand),s=st(l);
   zres("si","<h3>¡Sí, llegamos!</h3><p>"+esc(texto)+"<br>Te lo llevamos desde <b>"+l.n+"</b> ("+l.z+"). "+s.t+".</p>"+botones(l));
   recorrido(p);
  }else{
-  var sinZona=L0.filter(function(l){return!l.zona.length});
+  var sinZona=L0.filter(function(l){return!l.zonas.length});
   var c=cerca(L0),s2=st(c);
   zres("no","<h3>No llegamos a esa dirección</h3><p>"+esc(texto)+"<br>Podés retirar en <b>"+c.n+"</b> ("+c.z+"), "+c.ht.toLowerCase()+". "+s2.t+".</p>"+botones(c)+
    (sinZona.length?'<p style="font-size:17px;opacity:.85">¿Dudas? Escribinos por WhatsApp y te confirmamos.</p>':""));
