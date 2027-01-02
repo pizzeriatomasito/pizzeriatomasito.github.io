@@ -167,6 +167,7 @@ footer small{display:block;font-size:14px;margin-top:10px;opacity:.7}
 #zres.no{display:block;background:#1a1a1a;color:#fff}
 #zres.aviso{display:block;background:#fff;color:var(--red);border:3px solid var(--red)}
 #zres h3{font-size:34px;margin-bottom:6px}
+#zres .envio{display:inline-block;margin:6px 0 2px;padding:3px 12px;border-radius:999px;background:#fff;color:var(--ok);font-weight:700;font-size:20px}
 #zres p{margin:6px 0 12px}
 #zres .btn{background:#fff;color:var(--red);border-color:#fff}
 #zres .btn.alt{background:transparent;color:inherit;border-color:currentColor}
@@ -373,6 +374,8 @@ var L0=[
 L0.forEach(function(l){l.zonas=l.zonas||(l.zona.length?[l.zona]:[])});
 // Destino exacto de "Cómo llegar": la ficha de Google de cada local (si no, Google lleva al negocio más cercano a la coordenada).
 L0[0].gp="ChIJ0SSeVzqj7ZURHpMELkLxfpI";L0[1].gp="ChIJgZNk8U677ZURtIiEXkUxiMk";
+// Costo de envío de cada zona, en el mismo orden que l.zonas (igual que en Fudo).
+L0[0].envio=[3000];L0[1].envio=[3000,6000];
 function now(){var p=new Intl.DateTimeFormat("en-US",{timeZone:"America/Argentina/Buenos_Aires",weekday:"short",hour:"numeric",minute:"numeric",hourCycle:"h23"}).formatToParts(new Date()),o={};p.forEach(function(x){o[x.type]=x.value});return{d:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].indexOf(o.weekday),m:+o.hour*60+ +o.minute}}
 function fm(m){return String(Math.floor(m/60)%24).padStart(2,"0")+":"+String(m%60).padStart(2,"0")}
 function hd(l,d){return(l.hd&&l.hd[d])||l.h}
@@ -463,7 +466,8 @@ function resolver(lat,lng,texto){
  var cerca=function(ls){return ls.filter(ref).sort(function(a,b){return km(ref(a),p)-km(ref(b),p)})[0]||ls[0]};
  if(cand.length){
   var l=cerca(cand),s=st(l);
-  zres("si","<h3>¡Sí, llegamos!</h3><p>"+esc(texto)+"<br>Te lo llevamos desde <b>"+l.n+"</b> ("+l.z+"). "+s.t+".</p>"+botones(l));
+  var zi=l.zonas.findIndex(function(r){return dentro(r,lat,lng)}),ce=l.envio&&l.envio[zi];
+  zres("si","<h3>¡Sí, llegamos!</h3><p>"+esc(texto)+"<br>Te lo llevamos desde <b>"+l.n+"</b> ("+l.z+")."+(ce?' <span class="envio">Envío: $'+ce.toLocaleString("es-AR")+'</span>':'')+"<br>"+s.t+".</p>"+botones(l));
   recorrido(p);
  }else{
   var sinZona=L0.filter(function(l){return!l.zonas.length});
