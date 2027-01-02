@@ -120,7 +120,8 @@ def identificar(venta, inc):
         for t in textos:
             dni = dni or dni_en_texto(t)
     nombre = (c.get("name") if c else "") or (anon.get("name") if isinstance(anon, dict) else "") or re.sub(r"[\d\-/().+]+", " ", a.get("customerName") or "").strip()
-    return (tel, dni, re.sub(r"\s+", " ", nombre)) if (tel or dni) else False
+    nombre = re.sub(r"\b\d{6,}\b", " ", nombre)  # sin DNI ni teléfono pegados al nombre
+    return (tel, dni, re.sub(r"\s+", " ", nombre).strip()) if (tel or dni) else False
 
 
 # ---------- reglas de puntos (iguales a club/admin.html) ----------
