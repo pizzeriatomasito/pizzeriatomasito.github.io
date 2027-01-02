@@ -371,6 +371,8 @@ var L0=[
 ];
 // Cada local puede tener una o varias zonas (14 de Julio tiene dos, dibujadas en My Maps "tomasito patagonia").
 L0.forEach(function(l){l.zonas=l.zonas||(l.zona.length?[l.zona]:[])});
+// Destino exacto de "Cómo llegar": la ficha de Google de cada local (si no, Google lleva al negocio más cercano a la coordenada).
+L0[0].gp="ChIJ0SSeVzqj7ZURHpMELkLxfpI";L0[1].gp="ChIJgZNk8U677ZURtIiEXkUxiMk";
 function now(){var p=new Intl.DateTimeFormat("en-US",{timeZone:"America/Argentina/Buenos_Aires",weekday:"short",hour:"numeric",minute:"numeric",hourCycle:"h23"}).formatToParts(new Date()),o={};p.forEach(function(x){o[x.type]=x.value});return{d:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].indexOf(o.weekday),m:+o.hour*60+ +o.minute}}
 function fm(m){return String(Math.floor(m/60)%24).padStart(2,"0")+":"+String(m%60).padStart(2,"0")}
 function hd(l,d){return(l.hd&&l.hd[d])||l.h}
@@ -444,7 +446,7 @@ function recorrido(p){
  Promise.all(ls.map(function(l){return fetch("https://router.project-osrm.org/route/v1/driving/"+p[1]+","+p[0]+";"+l.pos[1]+","+l.pos[0]+"?overview=full&geometries=geojson").then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){var rt=j.routes&&j.routes[0];return rt?{l:l,rt:rt}:null}).catch(function(){return null})})).then(function(rs){
   if(n!==rutaN)return;
   rs=rs.filter(Boolean).sort(function(a,b){return a.rt.duration-b.rt.duration});
-  var dest=function(l){return'<a href="https://www.google.com/maps/dir/?api=1&origin='+p[0]+","+p[1]+"&destination="+l.pos[0]+","+l.pos[1]+'&travelmode=driving">Abrir en Google Maps</a>'};
+  var dest=function(l){return'<a href="https://www.google.com/maps/dir/?api=1&origin='+p[0]+","+p[1]+"&destination="+encodeURIComponent("Pizzería Tomasito, "+l.n+", Bahía Blanca")+"&destination_place_id="+l.gp+'&travelmode=driving">Abrir en Google Maps</a>'};
   if(!rs.length){var l=ls.sort(function(a,b){return km(a.pos,p)-km(b.pos,p)})[0];ruta=L.polyline([p,l.pos],{color:l.color,weight:4,dashArray:"8 8"}).addTo(mapa);mapa.fitBounds(ruta.getBounds(),{padding:[30,30]});info("🚗 Sucursal más cercana: <b>"+l.n+"</b>, a "+km(l.pos,p).toFixed(1).replace(".",",")+" km en línea recta. "+dest(l));return}
   var b=rs[0],k=(b.rt.distance/1000).toFixed(1).replace(".",","),m=Math.max(1,Math.round(b.rt.duration/60));
   ruta=L.polyline(b.rt.geometry.coordinates.map(function(c){return[c[1],c[0]]}),{color:b.l.color,weight:5,opacity:.85}).addTo(mapa);
